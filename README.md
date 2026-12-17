@@ -57,7 +57,9 @@ You can open `index.html` directly in a desktop browser to inspect the UI. For s
 
 ## Real map (prototype)
 
-- The home screen uses Leaflet with an Esri World Imagery satellite layer and an OpenStreetMap street-map switch.
+- The home screen uses Leaflet with an authenticated Esri World Imagery satellite layer and an OpenStreetMap street-map fallback/switch.
+- To activate satellite imagery, create a free ArcGIS Location Platform account, create an API key with basemap access, and paste it into the app's map-key dialog. The key is stored in this browser's local storage, not committed to GitHub. Restrict it to the deployed site and the required basemap service.
+- Esri currently lists 2 million free basemap tiles per month; requests above the free allowance are chargeable. Check current pricing and billing settings before using it heavily.
 - Tap the map on the home screen to choose a destination. A single, user-initiated reverse-geocoding request is made through Nominatim and throttled to at most one request per second.
 - The location button requests browser/iPhone geolocation permission over HTTPS.
 - Map attribution is displayed on the map. Esri imagery is used for this non-commercial concept prototype only; check the current Esri terms and arrange a suitable license before commercial use.
