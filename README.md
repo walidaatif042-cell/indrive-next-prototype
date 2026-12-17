@@ -53,3 +53,15 @@ Edit `index.html` (or the other files), upload the changed files to the same rep
 ## Local testing on Windows
 
 You can open `index.html` directly in a desktop browser to inspect the UI. For service-worker/PWA testing, use an HTTPS host such as GitHub Pages or a local development server on `localhost`; opening the file directly as `file://` does not enable service workers.
+
+
+## Real map (prototype)
+
+- The home screen uses Leaflet with an Esri World Imagery satellite layer and an OpenStreetMap street-map switch.
+- Tap the map on the home screen to choose a destination. A single, user-initiated reverse-geocoding request is made through Nominatim and throttled to at most one request per second.
+- The location button requests browser/iPhone geolocation permission over HTTPS.
+- Map attribution is displayed on the map. Esri imagery is used for this non-commercial concept prototype only; check the current Esri terms and arrange a suitable license before commercial use.
+- The public OpenStreetMap tile service is best-effort and subject to its usage policy. Do not prefetch map areas or promise map availability/offline maps.
+- The PWA caches only same-origin app-shell files. Map tiles and geocoding need an internet connection.
+
+Policies: [Esri terms](https://www.esri.com/en-us/legal/terms/web-site-service) · [OSM tile policy](https://operations.osmfoundation.org/policies/tiles/) · [Nominatim policy](https://openstreetmap.github.io/owg-website/policies/nominatim/)
