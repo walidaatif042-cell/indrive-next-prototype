@@ -1,6 +1,6 @@
 /* inDrive Next prototype service worker.
    Cache only the same-origin app shell. Third-party map tiles and routing/geocoding responses are never prefetched or cached. */
-const CACHE_NAME = 'indrive-next-shell-v5';
+const CACHE_NAME = 'indrive-next-shell-v6';
 const APP_SHELL = [
   './',
   './index.html',
