@@ -3992,6 +3992,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     state.agreedPrice = offer.price;
     state.tripStage = 'approaching';
     state.tripProgress = 0;
+    renderDrivingRouteLayers(); // hide the passenger route while the driver travels to pickup
     state.tripShared = state.safetyPrefs.autoShareNight && state.nightAtmosphere;
     state.pickupChecks = { plate: false, car: false, pin: false };
     state.chatMsgs = [{ me: false, text: state.lang === 'ar' ? `السلام! أنا في الطريق إليك، أصل خلال ${offer.eta} د.` : `Salam ! Je suis en route, j'arrive dans ${offer.eta} min.` }];
@@ -4764,6 +4765,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
   /* ---- 12. EDGE STATES (NO DRIVER, EXPIRED, OFFLINE, CANCELLED) ---- */
   function triggerEdgeState(type) {
     clearAllTimers();
+    if (type === 'cancelled') clearDriverMovement(true);
     state.searchingDrivers = false;
     state.edgeState = type;
 
