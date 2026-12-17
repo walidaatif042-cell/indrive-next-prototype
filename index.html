@@ -1912,7 +1912,8 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     history: lsGet('history', DEFAULT_HISTORY),
 
     // Trip flow state
-    pickup: { fr: 'Ma position · Gauthier', ar: 'موقعي · غوتييه', x: 195, y: 310, lat: 33.5882, lng: -7.6346 },
+    pickup: lsGet('pickup', { fr: 'Position à définir', ar: 'حدد موقع الانطلاق', x: 195, y: 310, lat: null, lng: null }),
+    pickupSource: lsGet('pickupSource', 'gps'),
     dest: null,
     tierIdx: 0,
     proposedPrice: 26,
@@ -1929,6 +1930,14 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     pickupChecks: { plate: false, car: false, pin: false },
     chatMsgs: [],
     mapPickMode: false,
+    mapPickTarget: 'dest',
+    searchTarget: 'dest',
+    searchGeoResults: [],
+    driveRoutes: [],
+    selectedDriveRoute: 0,
+    routeLoading: false,
+    routeError: '',
+    routeRequestKey: '',
     searchCat: 'all',
     searchQuery: '',
     sosStage: 'hold', // hold | confirmed | help_en_route
@@ -2184,7 +2193,10 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
   let pickupLeafletMarker = null;
   let destinationLeafletMarker = null;
   let previewRouteLine = null;
+  let routeLineLayers = [];
   let lastReverseGeocodeAt = 0;
+  let lastRoutingRequestAt = 0;
+  let activeRoutingController = null;
   let reverseGeocodeQueue = Promise.resolve();
 
   function getArcgisApiKey() {
@@ -2232,9 +2244,28 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     });
   }
 
+  function hasKnownPickup() {
+    return state.pickup && state.pickup.lat !== null && state.pickup.lat !== undefined &&
+      state.pickup.lng !== null && state.pickup.lng !== undefined &&
+      Number.isFinite(Number(state.pickup.lat)) && Number.isFinite(Number(state.pickup.lng));
+  }
+
   function currentPickupLatLng() {
     const center = MAP_CITY_COORDS[state.user.city] || MAP_CITY_COORDS.Casablanca;
-    return [Number(state.pickup.lat ?? center[0]), Number(state.pickup.lng ?? center[1])];
+    return hasKnownPickup()
+      ? [Number(state.pickup.lat), Number(state.pickup.lng)]
+      : [center[0], center[1]]; // map-centering fallback only; never presented as the user's GPS location
+  }
+
+  function clearDrivingRoute() {
+    if (activeRoutingController) { try { activeRoutingController.abort(); } catch (_) {} }
+    activeRoutingController = null;
+    state.driveRoutes = [];
+    state.selectedDriveRoute = 0;
+    state.routeLoading = false;
+    state.routeError = '';
+    state.routeRequestKey = '';
+    if (realMap) clearDrivingRouteLayers();
   }
 
   function initRealMap() {
@@ -2274,12 +2305,17 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     }
 
     L.control.zoom({ position: 'topright' }).addTo(realMap);
-    pickupLeafletMarker = L.marker(currentPickupLatLng(), { icon: mapPinIcon('pickup'), keyboard: false })
-      .addTo(realMap).bindPopup('Point de départ · Démo');
+    if (hasKnownPickup()) {
+      pickupLeafletMarker = L.marker(currentPickupLatLng(), { icon: mapPinIcon('pickup'), keyboard: false })
+        .addTo(realMap).bindPopup('Point de départ');
+    }
 
     realMap.on('click', async event => {
-      if (state.route !== 'home' && !state.mapPickMode) return;
-      await chooseDestinationOnRealMap(event.latlng);
+      if (state.mapPickMode) {
+        await choosePointOnRealMap(event.latlng, state.mapPickTarget || 'dest');
+        return;
+      }
+      if (state.route === 'home') await choosePointOnRealMap(event.latlng, 'dest');
     });
     realMap.whenReady(() => setTimeout(() => realMap && realMap.invalidateSize(), 120));
     $('#map-layer').classList.add('map-ready');
@@ -2320,94 +2356,325 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     setTimeout(() => realMap && realMap.invalidateSize(), 100);
   }
 
+  function clearDrivingRouteLayers() {
+    if (!realMap) return;
+    routeLineLayers.forEach(layer => { try { realMap.removeLayer(layer); } catch (_) {} });
+    routeLineLayers = [];
+    previewRouteLine = null;
+  }
+
+  function routeLatLngs(route) {
+    const coords = route && route.geometry && route.geometry.coordinates;
+    if (!Array.isArray(coords)) return [];
+    return coords.map(pair => [Number(pair[1]), Number(pair[0])])
+      .filter(pair => Number.isFinite(pair[0]) && Number.isFinite(pair[1]));
+  }
+
+  function selectedDrivingRoute() {
+    return state.driveRoutes[state.selectedDriveRoute] || null;
+  }
+
+  function renderDrivingRouteLayers() {
+    if (!realMap) return;
+    clearDrivingRouteLayers();
+    if (!hasKnownPickup() || !state.driveRoutes.length) return;
+    state.driveRoutes.forEach((route, index) => {
+      const latlngs = routeLatLngs(route);
+      if (latlngs.length < 2) return;
+      if (index === state.selectedDriveRoute) {
+        const casing = L.polyline(latlngs, {
+          color: '#101410', weight: 11, opacity: .86, lineCap: 'round', lineJoin: 'round'
+        }).addTo(realMap);
+        const main = L.polyline(latlngs, {
+          color: '#C1F11D', weight: 6, opacity: .98, lineCap: 'round', lineJoin: 'round'
+        }).addTo(realMap);
+        routeLineLayers.push(casing, main);
+        previewRouteLine = main;
+        main.bringToFront();
+      } else {
+        const alternate = L.polyline(latlngs, {
+          color: '#91A0AF', weight: 4, opacity: .75, dashArray: '7 9', lineCap: 'round'
+        }).addTo(realMap);
+        alternate.on('click', () => selectDrivingRoute(index));
+        routeLineLayers.push(alternate);
+      }
+    });
+  }
+
+  function fitMapToDrivingRoute() {
+    if (!realMap) return;
+    const route = selectedDrivingRoute();
+    const latlngs = routeLatLngs(route);
+    if (latlngs.length > 1) {
+      realMap.fitBounds(L.latLngBounds(latlngs), {
+        paddingTopLeft: [28, 92], paddingBottomRight: [28, 205],
+        maxZoom: 16, animate: true
+      });
+    }
+  }
+
+  function formatRouteDuration(seconds) {
+    const mins = Math.max(1, Math.round(Number(seconds || 0) / 60));
+    return mins >= 60 ? Math.floor(mins / 60) + ' h ' + (mins % 60) + ' min' : mins + ' min';
+  }
+
+  function selectDrivingRoute(index) {
+    if (!state.driveRoutes[index]) return;
+    state.selectedDriveRoute = index;
+    const route = selectedDrivingRoute();
+    if (state.dest) state.dest.kmBase = Number(route.distance || 0) / 1000;
+    const [lo, hi, mid] = computeFairRange(state.dest, state.tierIdx);
+    state.fairRange = [lo, hi];
+    state.proposedPrice = mid;
+    renderDrivingRouteLayers();
+    fitMapToDrivingRoute();
+    if (state.route === 'route') renderRoutePreview(false);
+  }
+
+  async function calculateDrivingRoutes(force = false) {
+    if (!state.dest) return;
+    if (!hasKnownPickup()) {
+      state.routeLoading = false;
+      state.routeError = 'Choisissez votre point de départ ou autorisez la localisation.';
+      renderDrivingRouteLayers();
+      if (state.route === 'route') renderRoutePreview(false);
+      return;
+    }
+    const pickup = currentPickupLatLng();
+    const dest = [Number(state.dest.lat), Number(state.dest.lng)];
+    const key = pickup[0] + ',' + pickup[1] + '|' + dest[0] + ',' + dest[1];
+    if (!force && state.routeRequestKey === key &&
+        (state.routeLoading || state.driveRoutes.length || state.routeError)) return;
+
+    if (activeRoutingController) { try { activeRoutingController.abort(); } catch (_) {} }
+    const controller = new AbortController();
+    activeRoutingController = controller;
+    state.routeRequestKey = key;
+    state.routeLoading = true;
+    state.routeError = '';
+    state.driveRoutes = [];
+    state.selectedDriveRoute = 0;
+    renderDrivingRouteLayers();
+    if (state.route === 'route') renderRoutePreview(false);
+
+    try {
+      const wait = Math.max(0, 1100 - (Date.now() - lastRoutingRequestAt));
+      if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+      if (controller.signal.aborted || state.routeRequestKey !== key) return;
+      lastRoutingRequestAt = Date.now();
+
+      const coordinates = pickup[1] + ',' + pickup[0] + ';' + dest[1] + ',' + dest[0];
+      const url = 'https://router.project-osrm.org/route/v1/driving/' + coordinates +
+        '?alternatives=2&steps=true&overview=full&geometries=geojson';
+      const response = await fetch(url, { signal: controller.signal, headers: { 'Accept': 'application/json' } });
+      if (!response.ok) throw new Error('Routing service HTTP ' + response.status);
+      const data = await response.json();
+      if (data.code !== 'Ok' || !Array.isArray(data.routes) || !data.routes.length) {
+        throw new Error(data.code === 'NoRoute' ? 'Aucun itinéraire routier trouvé entre ces deux points.' : 'Aucun itinéraire disponible.');
+      }
+      if (controller.signal.aborted || state.routeRequestKey !== key) return;
+
+      // OSRM returns routes ranked by recommendation; duration is the prototype's "fastest" comparison.
+      state.driveRoutes = data.routes
+        .filter(route => route.geometry && Array.isArray(route.geometry.coordinates) && route.geometry.coordinates.length > 1)
+        .sort((a, b) => Number(a.duration) - Number(b.duration));
+      if (!state.driveRoutes.length) throw new Error('La géométrie de route est indisponible.');
+      state.selectedDriveRoute = 0;
+      state.dest.kmBase = Number(state.driveRoutes[0].distance || 0) / 1000;
+      const [lo, hi, mid] = computeFairRange(state.dest, state.tierIdx);
+      state.fairRange = [lo, hi];
+      state.proposedPrice = mid;
+      state.routeLoading = false;
+      state.routeError = '';
+      renderDrivingRouteLayers();
+      fitMapToDrivingRoute();
+      if (state.route === 'route') renderRoutePreview(false);
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+      if (state.routeRequestKey !== key) return;
+      state.driveRoutes = [];
+      state.routeLoading = false;
+      state.routeError = error && error.message
+        ? error.message
+        : 'Impossible de calculer le trajet routier. Vérifiez votre connexion.';
+      renderDrivingRouteLayers();
+      if (state.route === 'route') renderRoutePreview(false);
+    }
+  }
+
   function syncRealMap() {
     if (!realMap || !window.L) return;
-    const pickup = currentPickupLatLng();
-    if (pickupLeafletMarker) pickupLeafletMarker.setLatLng(pickup);
+    if (hasKnownPickup()) {
+      if (!pickupLeafletMarker) {
+        pickupLeafletMarker = L.marker(currentPickupLatLng(), { icon: mapPinIcon('pickup'), keyboard: false })
+          .addTo(realMap).bindPopup('Point de départ');
+      } else pickupLeafletMarker.setLatLng(currentPickupLatLng());
+    } else if (pickupLeafletMarker) {
+      realMap.removeLayer(pickupLeafletMarker);
+      pickupLeafletMarker = null;
+    }
+
     if (state.dest && Number.isFinite(Number(state.dest.lat)) && Number.isFinite(Number(state.dest.lng))) {
       const dest = [Number(state.dest.lat), Number(state.dest.lng)];
       if (!destinationLeafletMarker) {
         destinationLeafletMarker = L.marker(dest, { icon: mapPinIcon('destination'), keyboard: false }).addTo(realMap);
       } else destinationLeafletMarker.setLatLng(dest);
-      destinationLeafletMarker.bindPopup(`<strong>${esc(locName(state.dest))}</strong><br><span>${state.dest.kmBase.toFixed(1)} km estimés</span>`);
-      if (!previewRouteLine) previewRouteLine = L.polyline([pickup, dest], { color: '#C1F11D', weight: 5, opacity: .95, dashArray: '9 9', lineCap: 'round' }).addTo(realMap);
-      else previewRouteLine.setLatLngs([pickup, dest]);
-      if (state.route === 'route' || state.route === 'negotiate' || state.route === 'live') {
-        const bounds = L.latLngBounds([pickup, dest]);
-        realMap.fitBounds(bounds, { paddingTopLeft: [34, 90], paddingBottomRight: [34, 190], maxZoom: 15, animate: true });
-      }
-    } else {
-      if (destinationLeafletMarker) { realMap.removeLayer(destinationLeafletMarker); destinationLeafletMarker = null; }
-      if (previewRouteLine) { realMap.removeLayer(previewRouteLine); previewRouteLine = null; }
-      if (state.route === 'home') realMap.setView(pickup, Math.max(realMap.getZoom(), 13), { animate: true });
+      destinationLeafletMarker.bindPopup('<strong>' + esc(locName(state.dest)) + '</strong>');
+    } else if (destinationLeafletMarker) {
+      realMap.removeLayer(destinationLeafletMarker);
+      destinationLeafletMarker = null;
     }
+
+    renderDrivingRouteLayers();
     syncMapStyleButton();
   }
 
   async function reverseGeocodeOneTap(lat, lng) {
-    // Only deliberate map taps call Nominatim; requests are throttled to <= 1 request/sec.
+    // Explicit user map tap only; queued to stay below Nominatim's one-request-per-second policy.
     const task = async () => {
-      const wait = Math.max(0, 1050 - (Date.now() - lastReverseGeocodeAt));
+      const wait = Math.max(0, 1100 - (Date.now() - lastReverseGeocodeAt));
       if (wait) await new Promise(resolve => setTimeout(resolve, wait));
       lastReverseGeocodeAt = Date.now();
       const language = state.lang === 'ar' ? 'ar' : 'fr';
-      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1&accept-language=${language}`;
+      const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
+        encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lng) +
+        '&zoom=18&addressdetails=1&accept-language=' + language;
       const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
-      if (!response.ok) throw new Error(`Geocoding HTTP ${response.status}`);
+      if (!response.ok) throw new Error('Geocoding HTTP ' + response.status);
       const data = await response.json();
       const a = data.address || {};
       const locality = a.city || a.town || a.village || a.municipality || a.county || '';
       const road = a.road || a.pedestrian || a.neighbourhood || a.suburb || data.name || '';
       const district = a.suburb || a.city_district || a.neighbourhood || '';
-      const parts = [...new Set([road, district, locality].filter(Boolean))];
-      return parts.join(' · ') || data.display_name?.split(',').slice(0, 3).join(' · ') || '';
+      return [...new Set([road, district, locality].filter(Boolean))].join(' · ') ||
+        (data.display_name || '').split(',').slice(0, 3).join(' · ');
     };
     const result = reverseGeocodeQueue.then(task, task);
     reverseGeocodeQueue = result.catch(() => '');
     return result;
   }
 
-  async function chooseDestinationOnRealMap(latlng) {
-    if (!latlng || !Number.isFinite(latlng.lat) || !Number.isFinite(latlng.lng)) return;
-    const lat = latlng.lat, lng = latlng.lng;
-    state.mapPickMode = false;
-    $('#map-pick-banner').style.display = 'none';
-    const pickup = currentPickupLatLng();
-    const km = Math.max(1.2, haversineKm(pickup[0], pickup[1], lat, lng));
-    showToast(state.lang === 'ar' ? 'جارٍ تحديد المكان…' : 'Localisation du point…');
-    let label = '';
-    try { label = await reverseGeocodeOneTap(lat, lng); } catch (_) { /* Coordinates remain usable without geocoding. */ }
-    const pointLabel = label || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-    const custom = {
-      id: 'map-' + Date.now(), city: state.user.city,
-      fr: label || `Point choisi · ${pointLabel}`,
-      ar: label || `موقع محدد · ${pointLabel}`,
-      x: 195, y: 310, lat, lng, kmBase: km
+  async function searchNominatimPlaces(query) {
+    const task = async () => {
+      const wait = Math.max(0, 1100 - (Date.now() - lastReverseGeocodeAt));
+      if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+      lastReverseGeocodeAt = Date.now();
+      const language = state.lang === 'ar' ? 'ar' : 'fr';
+      const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=ma&limit=6&addressdetails=1&accept-language=' +
+        language + '&q=' + encodeURIComponent(query + ', Morocco');
+      const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (!response.ok) throw new Error('Search HTTP ' + response.status);
+      return await response.json();
     };
-    selectDestination(custom);
+    const result = reverseGeocodeQueue.then(task, task);
+    reverseGeocodeQueue = result.catch(() => []);
+    return result;
   }
 
-  function locateUserOnMap() {
-    if (!navigator.geolocation) { showToast('La géolocalisation n’est pas disponible sur cet appareil.'); return; }
-    showToast(state.lang === 'ar' ? 'جارٍ تحديد موقعك…' : 'Recherche de votre position…');
+  function resetRouteAfterPickupChange() {
+    clearDrivingRoute();
+    if (state.dest && hasKnownPickup()) {
+      const p = currentPickupLatLng();
+      state.dest.kmBase = Math.max(1, haversineKm(p[0], p[1], Number(state.dest.lat), Number(state.dest.lng)));
+    }
+  }
+
+  function applyPickupPoint(point, options = {}) {
+    state.pickup = {
+      id: point.id || 'manual-pickup',
+      fr: point.fr || point.name || 'Point de départ choisi',
+      ar: point.ar || point.fr || point.name || 'نقطة انطلاق محددة',
+      x: point.x ?? 195,
+      y: point.y ?? 310,
+      lat: Number(point.lat),
+      lng: Number(point.lng)
+    };
+    state.pickupSource = options.source || 'manual';
+    lsSet('pickup', state.pickup);
+    lsSet('pickupSource', state.pickupSource);
+    resetRouteAfterPickupChange();
+    if (realMap && hasKnownPickup()) realMap.setView(currentPickupLatLng(), 16, { animate: true });
+    renderMap();
+    showToast(state.lang === 'ar' ? 'تم تحديث نقطة الانطلاق' : 'Point de départ mis à jour');
+    if (state.dest) {
+      navigate('route');
+      calculateDrivingRoutes(true);
+    } else if (options.returnToSearch) {
+      state.searchTarget = 'dest';
+      navigate('search');
+    } else {
+      navigate('home');
+    }
+  }
+
+  async function choosePointOnRealMap(latlng, target = 'dest') {
+    if (!latlng || !Number.isFinite(latlng.lat) || !Number.isFinite(latlng.lng)) return;
+    state.mapPickMode = false;
+    $('#map-pick-banner').style.display = 'none';
+    showToast(state.lang === 'ar' ? 'جارٍ تحديد المكان…' : 'Identification du lieu…');
+    let label = '';
+    try { label = await reverseGeocodeOneTap(latlng.lat, latlng.lng); } catch (_) {}
+    const pointLabel = label || latlng.lat.toFixed(5) + ', ' + latlng.lng.toFixed(5);
+    const point = {
+      id: 'map-' + Date.now(),
+      city: state.user.city,
+      fr: label || ('Point choisi · ' + pointLabel),
+      ar: label || ('موقع محدد · ' + pointLabel),
+      x: 195, y: 310,
+      lat: latlng.lat, lng: latlng.lng,
+      kmBase: hasKnownPickup()
+        ? Math.max(1, haversineKm(currentPickupLatLng()[0], currentPickupLatLng()[1], latlng.lat, latlng.lng))
+        : 1
+    };
+    if (target === 'pickup') {
+      applyPickupPoint(point, { source: 'manual', returnToSearch: !state.dest });
+    } else {
+      selectDestination(point);
+    }
+  }
+
+  function locateUserOnMap(options = {}) {
+    if (!navigator.geolocation) {
+      if (!options.silent) showToast('La géolocalisation n’est pas disponible sur cet appareil.');
+      return;
+    }
+    if (!window.isSecureContext) {
+      if (!options.silent) showToast('La localisation GPS nécessite une adresse HTTPS.');
+      return;
+    }
+    if (!options.silent) showToast(state.lang === 'ar' ? 'جارٍ تحديد موقعك…' : 'Recherche de votre position…');
     navigator.geolocation.getCurrentPosition(position => {
       const { latitude, longitude, accuracy } = position.coords;
-      state.pickup.lat = latitude;
-      state.pickup.lng = longitude;
-      state.pickup.fr = 'Ma position actuelle';
-      state.pickup.ar = 'موقعي الحالي';
-      state.pickup.x = 195; state.pickup.y = 310;
+      state.pickup = {
+        id: 'gps-pickup',
+        fr: 'Ma position actuelle',
+        ar: 'موقعي الحالي',
+        x: 195, y: 310,
+        lat: latitude, lng: longitude,
+        accuracy: Math.round(accuracy || 0)
+      };
+      state.pickupSource = 'gps';
+      lsSet('pickup', state.pickup);
+      lsSet('pickupSource', 'gps');
+      resetRouteAfterPickupChange();
       if (realMap) realMap.setView([latitude, longitude], 16, { animate: true });
       renderMap();
-      showToast(`Position actualisée · précision ±${Math.round(accuracy)} m`);
+      if (state.dest) {
+        if (state.route !== 'route') navigate('route');
+        calculateDrivingRoutes(true);
+      } else {
+        renderHomeSheet();
+      }
+      showToast('Position GPS actualisée · précision ±' + Math.round(accuracy || 0) + ' m');
     }, error => {
+      if (options.silent) return;
       const messages = {
-        1: 'Autorisez la localisation dans Réglages > Confidentialité > Service de localisation.',
+        1: 'Autorisez la localisation dans Safari : Réglages > Confidentialité > Service de localisation.',
         2: 'Position indisponible. Vérifiez le GPS et réessayez.',
         3: 'La localisation a expiré. Réessayez.'
       };
       showToast(messages[error.code] || 'Impossible de récupérer votre position.');
-    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 });
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
   }
 
   window.addEventListener('resize', () => setTimeout(() => realMap && realMap.invalidateSize(), 120));
@@ -2421,15 +2688,19 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     const dist = Math.max(1.8, +(Math.hypot(x - state.pickup.x, y - state.pickup.y) / 42).toFixed(1));
     state.mapPickMode = false;
     $('#map-pick-banner').style.display = 'none';
-    selectDestination({
-      id: 'map-pt',
-      city: state.user.city,
-      fr: 'Point sélectionné sur la carte',
-      ar: 'نقطة مختارة على الخريطة',
-      x: Math.min(355, Math.max(35, x)),
-      y: Math.min(480, Math.max(95, y)),
-      kmBase: dist
-    });
+    const point = {
+      id: 'map-pt', city: state.user.city,
+      fr: 'Point sélectionné sur la carte', ar: 'نقطة مختارة على الخريطة',
+      x: Math.min(355, Math.max(35, x)), y: Math.min(480, Math.max(95, y)),
+      kmBase: dist, lat: null, lng: null
+    };
+    if (state.mapPickTarget === 'pickup') {
+      showToast('La sélection précise du départ nécessite la carte réelle.');
+      state.mapPickTarget = 'pickup';
+      navigate('search');
+    } else {
+      selectDestination(point);
+    }
   });
 
   $('#map-pick-cancel').onclick = () => {
@@ -2485,7 +2756,12 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       const coords = MAP_PLACE_COORDS[destination.id] || MAP_PLACE_COORDS[({home:'c4',fac:'c1',gare:'c2'})[destination.id]] || MAP_CITY_COORDS[destination.city] || MAP_CITY_COORDS[state.user.city] || MAP_CITY_COORDS.Casablanca;
       destination.lat = coords[0]; destination.lng = coords[1];
     }
+    if (hasKnownPickup()) {
+      const origin = currentPickupLatLng();
+      destination.kmBase = Math.max(1, haversineKm(origin[0], origin[1], destination.lat, destination.lng));
+    }
     state.dest = destination;
+    clearDrivingRoute();
     const [lo, hi, mid] = computeFairRange(destination, state.tierIdx);
     state.fairRange = [lo, hi];
     state.proposedPrice = mid;
@@ -2755,6 +3031,11 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     pg.querySelectorAll('[data-city]').forEach(b => b.onclick = () => {
       state.user.city = b.dataset.city;
       lsSet('user', state.user);
+      if (state.pickupSource === 'gps') {
+        state.pickup = { fr:'Position à définir', ar:'حدد موقع الانطلاق', x:195, y:310, lat:null, lng:null };
+        lsSet('pickup', state.pickup);
+        clearDrivingRoute();
+      }
       renderProfileSetup();
     });
     pg.querySelectorAll('[data-del-ct]').forEach(b => b.onclick = () => {
@@ -2850,86 +3131,164 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     const pg = $('#page-layer');
     pg.className = 'screen-layer full-cover';
     $('#bottom-sheet').classList.add('hidden');
-
-    const cityPlaces = PLACES.filter(p => p.city === state.user.city);
+    const cityPlaces = PLACES.filter(place => place.city === state.user.city);
     const listPool = cityPlaces.length ? cityPlaces : PLACES;
+    const label = (fr, ar) => state.lang === 'ar' ? ar : fr;
+    const pickupName = hasKnownPickup() ? locName(state.pickup) : label('Autoriser ma position GPS ou choisir un départ', 'اسمح بموقعي أو اختر نقطة الانطلاق');
+    const destName = state.dest ? locName(state.dest) : label('Choisir une destination', 'اختر الوجهة');
 
     pg.innerHTML = `
       <div class="col" style="gap:12px">
         <div class="row-between">
           <button class="chip" id="srch-back" style="min-height:44px">←</button>
-          <h1 class="h2">${t('search_title')}</h1>
+          <h1 class="h2">${label('Votre trajet', 'رحلتك')}</h1>
           <span style="width:44px"></span>
         </div>
 
         <div class="card col" style="gap:8px">
-          <div class="row" style="gap:10px">
-            <span style="width:10px;height:10px;border-radius:50%;background:var(--lime);flex-shrink:0"></span>
-            <div class="flex-1">
-              <div class="caption">${t('pickup_label')}</div>
-              <strong style="font-size:0.9rem">${esc(locName(state.pickup))}</strong>
-            </div>
-          </div>
+          <button class="row" data-target="pickup" style="width:100%;text-align:start;min-height:52px;gap:10px">
+            <span style="width:11px;height:11px;border-radius:50%;background:#27D7A0;flex-shrink:0"></span>
+            <span class="flex-1"><span class="caption">${label('DÉPART', 'نقطة الانطلاق')}</span><br><strong>${esc(pickupName)}</strong></span>
+            <span class="badge ${state.searchTarget === 'pickup' ? 'badge-lime' : 'badge-success'}">${label('Modifier', 'تعديل')}</span>
+          </button>
           <div style="height:1px;background:var(--border-subtle)"></div>
-          <input class="input-box" id="srch-q" placeholder="${t('home_where')}" value="${esc(state.searchQuery)}" autocomplete="off" aria-label="${t('dest_label')}">
+          <button class="row" data-target="dest" style="width:100%;text-align:start;min-height:52px;gap:10px">
+            <span style="width:11px;height:11px;border-radius:50%;background:var(--lime);flex-shrink:0"></span>
+            <span class="flex-1"><span class="caption">${label('DESTINATION', 'الوجهة')}</span><br><strong>${esc(destName)}</strong></span>
+            <span class="badge ${state.searchTarget === 'dest' ? 'badge-lime' : 'badge-success'}">${label('Modifier', 'تعديل')}</span>
+          </button>
         </div>
 
-        <div class="chip-scroll">
-          ${['all', 'fac', 'gare', 'spot'].map(c => `<button class="chip ${state.searchCat === c ? 'active' : ''}" data-cat="${c}">${t('cat_' + c)}</button>`).join('')}
+        <div class="caption">${state.searchTarget === 'pickup'
+          ? label('Choisissez votre point de départ', 'اختر نقطة الانطلاق')
+          : label('Où souhaitez-vous aller ?', 'إلى أين تريد الذهاب؟')}</div>
+
+        <div class="row" style="gap:8px">
+          <input class="input-box flex-1" id="srch-q" placeholder="${label('Adresse, quartier ou lieu au Maroc', 'العنوان أو الحي أو المكان في المغرب')}" value="${esc(state.searchQuery)}" autocomplete="off">
+          <button class="btn btn-primary" id="srch-search-btn" style="width:auto;padding:0 15px;min-width:92px">${label('Rechercher', 'بحث')}</button>
         </div>
+        <p class="caption">${label('La recherche se lance uniquement lorsque vous appuyez sur Rechercher.', 'يبدأ البحث فقط عند الضغط على زر البحث.')}</p>
+
+        ${state.searchTarget === 'pickup' ? `
+          <button class="card-elevated row" id="srch-gps" style="width:100%;text-align:start;min-height:54px">
+            <span style="width:38px;height:38px;border-radius:12px;background:var(--success-soft);display:grid;place-items:center">◎</span>
+            <span class="flex-1"><strong>${label('Utiliser ma position actuelle', 'استخدم موقعي الحالي')}</strong><br><span class="caption">${label('GPS de votre iPhone', 'موقع GPS من هاتفك')}</span></span>
+          </button>
+        ` : ''}
 
         <button class="card-elevated row" id="srch-map-pick" style="width:100%;text-align:start;min-height:54px">
           <span style="width:38px;height:38px;border-radius:12px;background:var(--lime-soft);color:var(--lime-text);display:grid;place-items:center">📍</span>
-          <div class="flex-1">
-            <strong>${t('pick_on_map')}</strong>
-            <div class="caption">${t('pick_on_map_sub')}</div>
-          </div>
+          <span class="flex-1"><strong>${label('Choisir sur la carte', 'اختر من الخريطة')}</strong><br><span class="caption">${label('Touchez exactement le point souhaité', 'اضغط على الموقع المطلوب')}</span></span>
         </button>
 
+        <div class="col" id="srch-geo-results" style="gap:8px"></div>
+        <div class="caption" style="font-weight:800;text-transform:uppercase">${label('Lieux connus', 'أماكن معروفة')}</div>
         <div class="col" id="srch-results" style="gap:8px"></div>
       </div>
     `;
 
+    const selectPlace = place => {
+      const coords = MAP_PLACE_COORDS[place.id] ||
+        MAP_PLACE_COORDS[({home:'c4',fac:'c1',gare:'c2'})[place.id]] ||
+        MAP_CITY_COORDS[place.city] || MAP_CITY_COORDS[state.user.city] || MAP_CITY_COORDS.Casablanca;
+      const point = { ...place, lat: Number(place.lat ?? coords[0]), lng: Number(place.lng ?? coords[1]) };
+      if (state.searchTarget === 'pickup') {
+        applyPickupPoint(point, { source: 'manual', returnToSearch: !state.dest });
+      } else {
+        selectDestination(point);
+      }
+    };
+
     const drawResults = () => {
       const q = state.searchQuery.trim().toLowerCase();
-      const filtered = listPool.filter(p =>
-        (state.searchCat === 'all' || p.cat === state.searchCat) &&
-        (!q || (p.fr + ' ' + p.ar).toLowerCase().includes(q))
+      const filtered = listPool.filter(place =>
+        (!q || (place.fr + ' ' + place.ar).toLowerCase().includes(q))
       );
-      $('#srch-results').innerHTML = filtered.map(p => `
-        <button class="card row-between" data-pick-place="${p.id}" style="width:100%;text-align:start;min-height:58px">
-          <div class="row" style="gap:10px;min-width:0">
-            <span style="width:36px;height:36px;border-radius:12px;background:var(--bg-elevated);display:grid;place-items:center;flex-shrink:0">
-              ${p.cat === 'fac' ? '🎓' : p.cat === 'gare' ? '🚉' : '📍'}
-            </span>
-            <div style="min-width:0">
-              <div style="font-weight:700;font-size:0.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(locName(p))}</div>
-              <div class="caption t-num">${p.kmBase.toFixed(1)} ${t('km')}</div>
-            </div>
-          </div>
-          <span class="caption" style="font-weight:700">→</span>
+      $('#srch-results').innerHTML = filtered.map(place => `
+        <button class="card row-between" data-pick-place="${place.id}" style="width:100%;text-align:start;min-height:58px">
+          <span class="row" style="gap:10px;min-width:0">
+            <span style="width:36px;height:36px;border-radius:12px;background:var(--bg-elevated);display:grid;place-items:center;flex-shrink:0">${place.cat === 'fac' ? '🎓' : place.cat === 'gare' ? '🚉' : '📍'}</span>
+            <span style="min-width:0"><strong style="font-size:.92rem">${esc(locName(place))}</strong><br><span class="caption">${esc(place.city)}</span></span>
+          </span>
+          <span class="caption">→</span>
         </button>
-      `).join('') || `<div class="card body-sm" style="text-align:center">Aucun lieu trouvé.</div>`;
-
-      pg.querySelectorAll('[data-pick-place]').forEach(b => b.onclick = () => {
-        const pl = PLACES.find(x => x.id === b.dataset.pickPlace);
-        buzz(8);
-        selectDestination(pl);
+      `).join('') || '<div class="card body-sm" style="text-align:center">Aucun lieu connu correspondant.</div>';
+      pg.querySelectorAll('[data-pick-place]').forEach(button => {
+        button.onclick = () => {
+          const place = PLACES.find(item => item.id === button.dataset.pickPlace);
+          if (place) selectPlace(place);
+        };
       });
     };
 
+    const drawGeoResults = results => {
+      state.searchGeoResults = Array.isArray(results) ? results : [];
+      $('#srch-geo-results').innerHTML = state.searchGeoResults.map((item, index) => {
+        const title = item.name || (item.display_name || '').split(',')[0] || 'Lieu';
+        const subtitle = (item.display_name || '').split(',').slice(1, 4).join(',');
+        return `
+          <button class="card row" data-geocode-index="${index}" style="width:100%;text-align:start;min-height:58px">
+            <span style="width:36px;height:36px;border-radius:12px;background:var(--lime-soft);display:grid;place-items:center">⌖</span>
+            <span class="flex-1"><strong>${esc(title)}</strong><br><span class="caption">${esc(subtitle)}</span></span>
+          </button>
+        `;
+      }).join('') || '<div class="caption">Aucun résultat géographique.</div>';
+      pg.querySelectorAll('[data-geocode-index]').forEach(button => {
+        button.onclick = () => {
+          const item = state.searchGeoResults[Number(button.dataset.geocodeIndex)];
+          if (!item) return;
+          const display = item.display_name || item.name || 'Point choisi';
+          const point = {
+            id: 'geo-' + Date.now(), city: state.user.city,
+            fr: display, ar: display, x:195, y:310,
+            lat:Number(item.lat), lng:Number(item.lon), kmBase:1
+          };
+          if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng)) return;
+          if (state.searchTarget === 'pickup') applyPickupPoint(point, { source:'manual', returnToSearch:!state.dest });
+          else selectDestination(point);
+        };
+      });
+    };
+
+    const runGeocodeSearch = async () => {
+      const query = $('#srch-q').value.trim();
+      if (query.length < 3) { showToast(label('Saisissez au moins 3 caractères.', 'أدخل 3 أحرف على الأقل.')); return; }
+      $('#srch-search-btn').disabled = true;
+      $('#srch-search-btn').textContent = label('Recherche…', 'جارٍ البحث…');
+      $('#srch-geo-results').innerHTML = '<div class="skeleton" style="height:58px"></div>';
+      try {
+        const results = await searchNominatimPlaces(query);
+        drawGeoResults(results);
+      } catch (_) {
+        $('#srch-geo-results').innerHTML = '<div class="card body-sm">Recherche indisponible. Essayez un autre lieu ou choisissez sur la carte.</div>';
+      } finally {
+        if ($('#srch-search-btn')) {
+          $('#srch-search-btn').disabled = false;
+          $('#srch-search-btn').textContent = label('Rechercher', 'بحث');
+        }
+      }
+    };
+
     $('#srch-back').onclick = () => navigate('home');
-    $('#srch-q').oninput = e => { state.searchQuery = e.target.value; drawResults(); };
-    pg.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { state.searchCat = b.dataset.cat; renderSearch(); });
+    pg.querySelectorAll('[data-target]').forEach(button => button.onclick = () => {
+      state.searchTarget = button.dataset.target;
+      state.searchQuery = '';
+      renderSearch();
+    });
+    $('#srch-q').onkeydown = event => { if (event.key === 'Enter') runGeocodeSearch(); };
+    $('#srch-search-btn').onclick = runGeocodeSearch;
+    $('#srch-gps')?.addEventListener('click', () => locateUserOnMap());
     $('#srch-map-pick').onclick = () => {
       state.mapPickMode = true;
+      state.mapPickTarget = state.searchTarget;
       $('#page-layer').classList.add('hidden');
       $('#bottom-sheet').classList.add('hidden');
-      $('#map-pick-text').textContent = t('pick_on_map_sub');
+      $('#map-pick-text').textContent = state.searchTarget === 'pickup'
+        ? label('Touchez la carte pour définir le départ', 'اضغط على الخريطة لتحديد الانطلاق')
+        : label('Touchez la carte pour choisir la destination', 'اضغط على الخريطة لاختيار الوجهة');
       $('#map-pick-banner').style.display = 'flex';
     };
     drawResults();
-    setTimeout(() => $('#srch-q') && $('#srch-q').focus(), 60);
   }
 
   /* ---- 6. ROUTE PREVIEW (WITH SKELETON TRANSITION) ---- */
@@ -2937,7 +3296,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     if (!state.dest) state.dest = PLACES[0];
     const sheet = $('#bottom-sheet');
     const sc = $('#sheet-content');
-    sheet.className = 'sheet-wrap full-navless';
+    sheet.className = 'sheet-wrap full-navless sheet-expanded';
     $('#page-layer').classList.add('hidden');
 
     if (withSkeleton) {
@@ -2948,37 +3307,80 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
           <div class="skeleton" style="height:48px;width:100%"></div>
         </div>
       `;
-      addTimeout(() => { if (state.route === 'route') renderRoutePreview(false); }, 360);
+      addTimeout(() => { if (state.route === 'route') renderRoutePreview(false); }, 250);
       return;
     }
 
-    const d = state.dest;
-    const [lo, hi, mid] = computeFairRange(d, state.tierIdx);
+    const route = selectedDrivingRoute();
+    const [lo, hi, mid] = computeFairRange(state.dest, state.tierIdx);
     state.fairRange = [lo, hi];
-    state.proposedPrice = mid;
-    const mins = Math.max(6, Math.round(d.kmBase * 2.7));
+    if (route) state.proposedPrice = mid;
+    const mins = route ? formatRouteDuration(route.duration) : '—';
+    const distance = route ? (Number(route.distance || 0) / 1000).toFixed(1) : '—';
+    const label = (fr, ar) => state.lang === 'ar' ? ar : fr;
+    const pickupName = hasKnownPickup() ? locName(state.pickup) : label('Position non définie', 'الموقع غير محدد');
 
     sc.innerHTML = `
       <div class="col" style="gap:12px">
         <div class="row-between">
-          <div>
-            <div class="caption">${t('route_title')}</div>
-            <h2 class="h2">${esc(locName(d))}</h2>
-          </div>
+          <div><div class="caption">${label('ITINÉRAIRE EN VOITURE', 'مسار بالسيارة')}</div><h2 class="h2">${esc(locName(state.dest))}</h2></div>
           <button class="chip" id="rt-back" style="min-height:42px;padding:0 12px">✕</button>
         </div>
 
-        <div class="row card-elevated" style="justify-content:space-around;text-align:center">
-          <div><div class="caption">${t('dist_lbl')}</div><strong class="h3 t-num">${d.kmBase.toFixed(1)} ${t('km')}</strong></div>
-          <div style="width:1px;height:28px;background:var(--border-subtle)"></div>
-          <div><div class="caption">${t('dur_lbl')}</div><strong class="h3 t-num">~${mins} ${t('min')}</strong></div>
-          <div style="width:1px;height:28px;background:var(--border-subtle)"></div>
-          <div><div class="caption">${t('route_fair')}</div><strong class="h3 t-num" style="color:var(--lime-text)">${lo}–${hi} ${t('currency')}</strong></div>
+        <div class="card col" style="gap:6px">
+          <button class="row" id="rt-edit-pickup" style="width:100%;text-align:start;gap:10px;min-height:46px">
+            <span style="width:11px;height:11px;border-radius:50%;background:#27D7A0;flex-shrink:0"></span>
+            <span class="flex-1"><span class="caption">${label('DÉPART', 'نقطة الانطلاق')}</span><br><strong>${esc(pickupName)}</strong></span>
+            <span class="badge badge-lime">${label('Modifier', 'تعديل')}</span>
+          </button>
+          <div style="height:1px;background:var(--border-subtle)"></div>
+          <button class="row" id="rt-edit-dest" style="width:100%;text-align:start;gap:10px;min-height:46px">
+            <span style="width:11px;height:11px;border-radius:50%;background:var(--lime);flex-shrink:0"></span>
+            <span class="flex-1"><span class="caption">${label('ARRIVÉE', 'الوجهة')}</span><br><strong>${esc(locName(state.dest))}</strong></span>
+            <span class="badge badge-lime">${label('Modifier', 'تعديل')}</span>
+          </button>
+          ${!hasKnownPickup() ? `
+            <button class="btn btn-primary" id="rt-use-gps">${label('◎ Utiliser ma position GPS', '◎ استخدام موقعي')}</button>
+          ` : ''}
         </div>
+
+        ${state.routeLoading ? `<div class="card body-sm">⏳ ${label('Calcul du meilleur itinéraire routier…', 'جارٍ حساب أفضل مسار على الطرق…')}</div>` : ''}
+        ${state.routeError ? `
+          <div class="card col" style="gap:8px;border-color:var(--warning)">
+            <strong>${label('Itinéraire indisponible', 'المسار غير متاح')}</strong>
+            <p class="body-sm">${esc(state.routeError)}</p>
+            <button class="btn btn-secondary" id="rt-retry">${label('Réessayer', 'إعادة المحاولة')}</button>
+          </div>
+        ` : ''}
+
+        <div class="row card-elevated" style="justify-content:space-around;text-align:center">
+          <div><div class="caption">${t('dist_lbl')}</div><strong class="h3 t-num">${distance} ${t('km')}</strong></div>
+          <div style="width:1px;height:28px;background:var(--border-subtle)"></div>
+          <div><div class="caption">${t('dur_lbl')}</div><strong class="h3 t-num">${mins}</strong></div>
+          <div style="width:1px;height:28px;background:var(--border-subtle)"></div>
+          <div><div class="caption">${t('route_fair')}</div><strong class="h3 t-num" style="color:var(--lime-text)">${route ? lo + '–' + hi + ' ' + t('currency') : '—'}</strong></div>
+        </div>
+        ${state.driveRoutes.length > 1 ? `
+          <div class="col" style="gap:6px">
+            <strong class="h3">${label('Autres itinéraires', 'مسارات أخرى')}</strong>
+            <div class="chip-scroll">
+              ${state.driveRoutes.map((item,index) => `
+                <button class="chip ${index === state.selectedDriveRoute ? 'active' : ''}" data-drive-route="${index}" style="min-width:116px;flex-direction:column;align-items:flex-start;gap:2px">
+                  <strong>${index === 0 ? label('Le plus rapide', 'الأسرع') : label('Alternative', 'بديل')} ${index + 1}</strong>
+                  <span class="caption">${formatRouteDuration(item.duration)} · ${(item.distance/1000).toFixed(1)} km</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+        ${route && route.legs && route.legs[0] && route.legs[0].summary ? `
+          <div class="caption">${label('Axes principaux : ', 'الطرق الرئيسية: ')}${esc(route.legs[0].summary)}</div>
+        ` : ''}
+        <div class="caption">${label('Temps estimé selon les données routières, sans trafic en direct.', 'المدة تقديرية حسب بيانات الطرق، دون حركة مرور مباشرة.')}</div>
 
         <div class="chip-scroll">
           ${TIERS.map((trItem, idx) => {
-            const [, , tMid] = computeFairRange(d, idx);
+            const [, , tMid] = computeFairRange(state.dest, idx);
             return `
               <button class="chip ${state.tierIdx === idx ? 'active' : ''}" data-tier="${idx}" style="flex-direction:column;align-items:flex-start;gap:2px;min-width:96px;padding:10px 12px">
                 <span style="font-size:1.15rem">${trItem.icon}</span>
@@ -2989,16 +3391,23 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
           }).join('')}
         </div>
 
-        <button class="btn btn-primary" id="rt-go">${t('route_cta')} · ${mid} ${t('currency')}</button>
+        <button class="btn btn-primary" id="rt-go" ${route ? '' : 'disabled'}>${t('route_cta')} · ${route ? mid + ' ' + t('currency') : label('En attente du trajet', 'في انتظار المسار')}</button>
       </div>
     `;
+
     $('#rt-back').onclick = () => navigate('home');
-    sc.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => {
-      state.tierIdx = +b.dataset.tier;
+    $('#rt-edit-pickup').onclick = () => { state.searchTarget = 'pickup'; state.searchQuery = ''; navigate('search'); };
+    $('#rt-edit-dest').onclick = () => { state.searchTarget = 'dest'; state.searchQuery = ''; navigate('search'); };
+    $('#rt-use-gps')?.addEventListener('click', () => locateUserOnMap());
+    $('#rt-retry')?.addEventListener('click', () => calculateDrivingRoutes(true));
+    sc.querySelectorAll('[data-drive-route]').forEach(button => button.onclick = () => selectDrivingRoute(Number(button.dataset.driveRoute)));
+    sc.querySelectorAll('[data-tier]').forEach(button => button.onclick = () => {
+      state.tierIdx = Number(button.dataset.tier);
       buzz(8);
       renderRoutePreview(false);
     });
-    $('#rt-go').onclick = () => { buzz(12); navigate('negotiate'); };
+    $('#rt-go').onclick = () => { if (selectedDrivingRoute()) { buzz(12); navigate('negotiate'); } };
+    calculateDrivingRoutes();
   }
 
   /* ---- 7. THE SIGNATURE: PRICE NEGOTIATION + LIVE OFFERS + COUNTER ---- */
@@ -4314,6 +4723,9 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
 
   // Boot app & dismiss Splash smoothly
   render();
+  if (state.pickupSource === 'gps' && !hasKnownPickup()) {
+    setTimeout(() => locateUserOnMap({ silent: true }), 1600);
+  }
   setTimeout(() => {
     const sp = $('#splash-screen');
     if (sp) sp.classList.add('out');
