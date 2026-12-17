@@ -1,0 +1,5 @@
+1) Upload every file/folder in this directory to the repository root.
+2) GitHub repository → Settings → Pages → Deploy from branch → main → /(root) → Save.
+3) Open the deployed HTTPS URL in iPhone Safari.
+4) Share → Add to Home Screen → Open as Web App (if shown) → Add.
+Prototype only. All server-backed features are simulated.

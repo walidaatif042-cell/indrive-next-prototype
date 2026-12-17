@@ -1,0 +1,3923 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E0E0E" id="meta-theme">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="inDrive Next">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="inDrive Next Maroc — prototype conceptuel de mobilité urbaine. Toutes les courses et interactions sont simulées.">
+<title>inDrive Next · Maroc</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='116' fill='%230E0E0E'/%3E%3Cpath d='M256 74L402 134V248C402 344 340 418 256 448C172 418 110 344 110 248V134L256 74Z' fill='%231B1B1B' stroke='%23C1F11D' stroke-width='20'/%3E%3Cpath d='M196 278L256 176L316 278H276V334H236V278H196Z' fill='%23C1F11D'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<style>
+/* ==========================================================================
+   1. DESIGN TOKENS & THEME VARIABLES
+   ========================================================================== */
+:root {
+  --bg-base: #0E0E0E;
+  --bg-surface: #1B1B1B;
+  --bg-elevated: #2A2A2A;
+  --bg-glass: rgba(14, 14, 14, 0.84);
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --text-primary: #FFFFFF;
+  --text-secondary: #B8B8B8;
+  --text-muted: #828282;
+  --lime: #C1F11D;
+  --lime-ink: #0E0E0E;
+  --lime-soft: rgba(193, 241, 29, 0.14);
+  --lime-text: #C1F11D;
+  --danger: #FF4D4D;
+  --danger-soft: rgba(255, 77, 77, 0.16);
+  --success: #3DDC84;
+  --success-soft: rgba(61, 220, 132, 0.15);
+  --warning: #FFB020;
+  --warning-soft: rgba(255, 176, 32, 0.16);
+
+  /* Map palette */
+  --map-bg: #111311;
+  --map-block: #181B18;
+  --map-park: #142219;
+  --map-water: #101A24;
+  --map-road-sec: #222622;
+  --map-road-main: #2E342E;
+  --map-label: #747B74;
+
+  /* Radii, Typography & Motion */
+  --r-card: 20px;
+  --r-pill: 999px;
+  --r-sheet: 28px;
+  --font-sans: 'Inter', 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-ar: 'Tahoma', 'Arial', system-ui, sans-serif;
+  --spring: cubic-bezier(0.22, 1.32, 0.36, 1);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --nav-h: 72px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] {
+  --bg-base: #F4F5F0;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #EAECE5;
+  --bg-glass: rgba(255, 255, 255, 0.9);
+  --border-subtle: rgba(14, 14, 14, 0.09);
+  --border-strong: rgba(14, 14, 14, 0.18);
+  --text-primary: #111210;
+  --text-secondary: #4E524B;
+  --text-muted: #72776E;
+  --lime: #C1F11D;
+  --lime-ink: #0E0E0E;
+  --lime-soft: rgba(138, 179, 0, 0.16);
+  --lime-text: #3A5400;
+  --danger: #D92B2B;
+  --danger-soft: rgba(217, 43, 43, 0.12);
+  --success: #168A4C;
+  --success-soft: rgba(22, 138, 76, 0.13);
+  --warning: #B86E00;
+  --warning-soft: rgba(184, 110, 0, 0.14);
+
+  --map-bg: #EAECE6;
+  --map-block: #DFE2DA;
+  --map-park: #D1E2D3;
+  --map-water: #CBE0F0;
+  --map-road-sec: #F7F8F5;
+  --map-road-main: #FFFFFF;
+  --map-label: #70766B;
+  --shadow-card: 0 10px 26px rgba(14, 14, 14, 0.08);
+}
+
+/* ==========================================================================
+   2. RESET & BASE TYPOGRAPHY
+   ========================================================================== */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  height: 100%;
+  font-family: var(--font-sans);
+  background: #070707;
+  color: var(--text-primary);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+html[lang="ar"] body {
+  font-family: var(--font-ar);
+}
+
+button, input, textarea, select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.t-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.h1 { font-size: 1.65rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.025em; }
+.h2 { font-size: 1.25rem; font-weight: 700; line-height: 1.22; letter-spacing: -0.015em; }
+.h3 { font-size: 1.02rem; font-weight: 700; line-height: 1.3; }
+.body-sm { font-size: 0.875rem; line-height: 1.45; color: var(--text-secondary); }
+.caption { font-size: 0.75rem; line-height: 1.35; color: var(--text-secondary); }
+html[lang="ar"] .h1, html[lang="ar"] .h2, html[lang="ar"] .h3 { letter-spacing: 0; line-height: 1.35; }
+
+/* ==========================================================================
+   3. DESKTOP STAGE, PHONE FRAME (390x844) & DISCREET DEMO PANEL
+   ========================================================================== */
+.stage {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 16px;
+  background:
+    radial-gradient(circle at 25% 20%, rgba(193, 241, 29, 0.08), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(61, 220, 132, 0.06), transparent 45%),
+    #080808;
+}
+
+.phone-bezel {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  max-height: calc(100vh - 32px);
+  aspect-ratio: 390 / 844;
+  border-radius: 50px;
+  padding: 10px;
+  background: linear-gradient(145deg, #2b2b2b 0%, #121212 50%, #242424 100%);
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.05);
+  flex-shrink: 0;
+}
+
+.phone-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 41px;
+  overflow: hidden;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+}
+
+/* Simulated Status Bar + Dynamic Island */
+.status-bar {
+  position: relative;
+  z-index: 950;
+  height: 44px;
+  padding: 10px 24px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  font-weight: 700;
+  pointer-events: none;
+  flex-shrink: 0;
+  color: var(--text-primary);
+}
+.dynamic-island {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  width: 112px;
+  height: 28px;
+  border-radius: 20px;
+  background: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline-end: 10px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.08);
+}
+.dynamic-island::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #2e4c7d, #0a101d 70%);
+}
+.status-icons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-indicator {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 132px;
+  height: 5px;
+  border-radius: 5px;
+  background: var(--text-primary);
+  opacity: 0.25;
+  z-index: 990;
+  pointer-events: none;
+}
+
+/* Discreet Mode Démo Side Panel (Desktop) */
+.demo-panel {
+  width: 284px;
+  max-height: 820px;
+  overflow-y: auto;
+  background: rgba(22, 22, 22, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 22px;
+  padding: 16px;
+  color: #F2F2F2;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  scrollbar-width: thin;
+}
+.demo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lime);
+}
+.demo-badge i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lime);
+  display: inline-block;
+}
+.demo-group {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.demo-group-title {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #8E8E8E;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.demo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.demo-btn {
+  text-align: start;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: #232323;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #E8E8E8;
+  transition: transform 0.12s var(--spring), background 0.15s, border-color 0.15s;
+}
+.demo-btn:hover { background: #2D2D2D; border-color: rgba(193, 241, 29, 0.4); }
+.demo-btn:active { transform: scale(0.96); }
+.demo-btn.active { border-color: var(--lime); color: var(--lime); background: rgba(193, 241, 29, 0.1); }
+.demo-btn.danger { color: #FF7B7B; border-color: rgba(255, 77, 77, 0.25); }
+.demo-btn.danger:hover { background: rgba(255, 77, 77, 0.14); }
+.demo-btn.full { grid-column: 1 / -1; }
+
+.mobile-demo-pill {
+  display: none;
+  position: absolute;
+  top: calc(var(--safe-t) + 10px);
+  inset-inline-end: 12px;
+  z-index: 980;
+  background: rgba(27, 27, 27, 0.85);
+  color: var(--lime);
+  border: 1px solid rgba(193, 241, 29, 0.4);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+
+@media (max-width: 740px) {
+  .demo-panel { display: none; }
+  .stage { padding: 0; background: var(--bg-base); }
+  .phone-bezel {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border-radius: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    aspect-ratio: auto;
+  }
+  .phone-screen { border-radius: 0; }
+  .status-bar, .dynamic-island, .home-indicator { display: none; }
+  .mobile-demo-pill { display: inline-flex; align-items: center; gap: 4px; }
+}
+
+/* ==========================================================================
+   4. APP SHELL, MAP CANVAS & OVERLAYS
+   ========================================================================== */
+.app-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.map-layer {
+  position: absolute;
+  inset: -44px 0 0 0;
+  z-index: 1;
+  background: var(--map-bg);
+  overflow: hidden;
+}
+
+.map-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  user-select: none;
+}
+
+.map-pick-banner {
+  position: absolute;
+  top: 56px;
+  left: 16px;
+  right: 16px;
+  z-index: 420;
+  background: var(--lime);
+  color: var(--lime-ink);
+  border-radius: 16px;
+  padding: 10px 14px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-card);
+  animation: slideDown 0.3s var(--spring);
+}
+
+/* Animated SVG Map elements */
+.street-pulse {
+  stroke-dasharray: 14 26;
+  animation: trafficFlow 4.5s linear infinite;
+}
+.route-draw {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: drawRoute 1.1s var(--ease) forwards;
+}
+@keyframes trafficFlow {
+  to { stroke-dashoffset: -40; }
+}
+@keyframes drawRoute {
+  to { stroke-dashoffset: 0; }
+}
+
+.user-pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulseRing 2.2s ease-out infinite;
+}
+.radar-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: radarWave 2.1s ease-out infinite;
+}
+.radar-ring.r2 { animation-delay: 0.7s; }
+.radar-ring.r3 { animation-delay: 1.4s; }
+@keyframes pulseRing {
+  0% { transform: scale(0.7); opacity: 0.85; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+@keyframes radarWave {
+  0% { transform: scale(0.25); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+/* Top Floating Controls over Map */
+.map-hud {
+  position: relative;
+  z-index: 400;
+  padding: 6px 14px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.map-hud > * { pointer-events: auto; }
+
+.shield-pill {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(12px);
+  font-size: 0.76rem;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s var(--spring);
+}
+.shield-pill:active { transform: scale(0.96); }
+.shield-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 3px var(--success-soft);
+}
+.shield-pill.shared .shield-dot {
+  background: var(--lime);
+  box-shadow: 0 0 0 3px var(--lime-soft);
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fab-sm {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(12px);
+  display: grid;
+  place-items: center;
+  color: var(--text-primary);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition: transform 0.15s var(--spring);
+}
+.fab-sm:active { transform: scale(0.94); }
+.fab-sos {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  box-shadow: 0 6px 20px rgba(255, 77, 77, 0.45);
+}
+
+/* ==========================================================================
+   5. BOTTOM SHEETS, PAGES & NAVIGATION
+   ========================================================================== */
+.sheet-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--nav-h) + var(--safe-b));
+  z-index: 500;
+  max-height: 67%;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.38s var(--spring), opacity 0.25s ease;
+}
+.sheet-wrap.full-navless {
+  bottom: 0;
+  max-height: 82%;
+  padding-bottom: calc(14px + var(--safe-b));
+}
+.sheet-wrap.hidden {
+  transform: translateY(110%);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.drag-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--border-strong);
+  margin: 10px auto 6px;
+  flex-shrink: 0;
+}
+
+.sheet-scroll {
+  overflow-y: auto;
+  padding: 6px 16px 16px;
+  scrollbar-width: none;
+}
+.sheet-scroll::-webkit-scrollbar { display: none; }
+
+/* Full-screen views (Onboarding, Auth, History, Safety, Rewards, Settings, Help) */
+.screen-layer {
+  position: absolute;
+  inset: 0;
+  bottom: calc(var(--nav-h) + var(--safe-b));
+  z-index: 600;
+  background: var(--bg-base);
+  overflow-y: auto;
+  padding: 10px 16px 24px;
+  scrollbar-width: none;
+  animation: screenIn 0.32s var(--spring);
+}
+.screen-layer.full-cover {
+  inset: -44px 0 0 0;
+  padding-top: 54px;
+  padding-bottom: calc(20px + var(--safe-b));
+  z-index: 880;
+}
+.screen-layer.hidden {
+  display: none;
+}
+.screen-layer::-webkit-scrollbar { display: none; }
+
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Bottom Tab Bar */
+.bottom-nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 750;
+  height: calc(var(--nav-h) + var(--safe-b));
+  padding: 0 6px calc(var(--safe-b) + 10px);
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+.bottom-nav.hidden { display: none; }
+
+.nav-item {
+  position: relative;
+  flex: 1;
+  min-width: 48px;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  transition: color 0.15s, transform 0.14s var(--spring);
+}
+.nav-item:active { transform: scale(0.93); }
+.nav-item.active { color: var(--lime-text); }
+.nav-item.active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 28px;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: var(--lime);
+}
+
+/* ==========================================================================
+   6. REUSABLE COMPONENTS (20px Cards, 48px+ Targets, Steppers, Skeletons)
+   ========================================================================== */
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-card);
+  padding: 14px;
+}
+.card-elevated {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-card);
+  padding: 14px;
+}
+
+.btn {
+  min-height: 48px;
+  width: 100%;
+  border-radius: var(--r-pill);
+  padding: 12px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  transition: transform 0.15s var(--spring), opacity 0.15s, background 0.15s;
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--lime); color: var(--lime-ink); }
+.btn-secondary { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); }
+.btn-ghost { background: transparent; color: var(--text-primary); border: 1px solid var(--border-strong); }
+.btn-danger { background: var(--danger); color: #FFFFFF; }
+.btn-success { background: var(--success); color: #0E0E0E; }
+.btn-sm { min-height: 48px; padding: 10px 14px; font-size: 0.85rem; }
+
+.row { display: flex; align-items: center; gap: 10px; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.col { display: flex; flex-direction: column; gap: 10px; }
+.flex-1 { flex: 1; min-width: 0; }
+
+.input-box {
+  width: 100%;
+  min-height: 48px;
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  transition: border-color 0.15s;
+}
+.input-box:focus {
+  outline: none;
+  border-color: var(--lime);
+}
+
+.search-trigger {
+  width: 100%;
+  min-height: 54px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-card);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: start;
+  transition: transform 0.14s var(--spring), border-color 0.15s;
+}
+.search-trigger:active { transform: scale(0.98); }
+
+.chip-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.chip-scroll::-webkit-scrollbar { display: none; }
+
+.chip {
+  min-height: 48px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: transform 0.14s var(--spring), border-color 0.15s;
+}
+.chip:active { transform: scale(0.96); }
+.chip.active {
+  border-color: var(--lime);
+  background: var(--lime-soft);
+  color: var(--lime-text);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.badge-lime { background: var(--lime-soft); color: var(--lime-text); }
+.badge-success { background: var(--success-soft); color: var(--success); }
+.badge-danger { background: var(--danger-soft); color: var(--danger); }
+.badge-warn { background: var(--warning-soft); color: var(--warning); }
+
+/* Segmented Control */
+.segmented {
+  display: flex;
+  background: var(--bg-elevated);
+  border-radius: 16px;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--border-subtle);
+}
+.segmented button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: background 0.2s, color 0.2s, transform 0.12s var(--spring);
+}
+.segmented button.active {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+}
+
+/* Switch Toggle */
+.switch-btn {
+  width: 54px;
+  height: 32px;
+  min-width: 54px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border-strong);
+  position: relative;
+  transition: background 0.2s, border-color 0.2s;
+}
+.switch-btn::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: var(--text-primary);
+  transition: transform 0.25s var(--spring), background 0.2s;
+}
+.switch-btn[aria-checked="true"] {
+  background: var(--lime);
+  border-color: var(--lime);
+}
+.switch-btn[aria-checked="true"]::after {
+  transform: translateX(22px);
+  background: #0E0E0E;
+}
+html[dir="rtl"] .switch-btn[aria-checked="true"]::after {
+  transform: translateX(-22px);
+}
+
+/* Skeleton Loader */
+.skeleton {
+  background: linear-gradient(90deg, var(--bg-elevated) 25%, rgba(255,255,255,0.08) 50%, var(--bg-elevated) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite;
+  border-radius: 12px;
+}
+[data-theme="light"] .skeleton {
+  background: linear-gradient(90deg, #E6E8E1 25%, #F4F5F0 50%, #E6E8E1 75%);
+  background-size: 200% 100%;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Toast Notification */
+.toast {
+  position: absolute;
+  top: 54px;
+  left: 16px;
+  right: 16px;
+  z-index: 960;
+  background: var(--text-primary);
+  color: var(--bg-base);
+  border-radius: 16px;
+  padding: 12px 16px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-card);
+  opacity: 0;
+  transform: translateY(-14px);
+  pointer-events: none;
+  transition: opacity 0.22s, transform 0.3s var(--spring);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Modal / Overlay Sheet */
+.modal-backdrop {
+  position: absolute;
+  inset: -44px 0 0 0;
+  z-index: 900;
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-backdrop.open { display: flex; }
+
+.modal-sheet {
+  width: 100%;
+  max-height: 88%;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 28px 28px 0 0;
+  padding: 12px 18px calc(22px + var(--safe-b));
+  overflow-y: auto;
+  animation: sheetUp 0.34s var(--spring);
+  scrollbar-width: none;
+}
+.modal-sheet::-webkit-scrollbar { display: none; }
+@keyframes sheetUp {
+  from { transform: translateY(45px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ==========================================================================
+   7. SIGNATURE COMPONENTS (Price Stepper, Offer Cards, Plate, SOS, Chat)
+   ========================================================================== */
+.price-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--r-card);
+  padding: 8px 12px;
+  margin: 10px 0;
+}
+.step-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  font-size: 1.45rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  transition: transform 0.12s var(--spring), background 0.15s;
+}
+.step-btn:active { transform: scale(0.92); background: var(--lime); color: var(--lime-ink); }
+.price-readout {
+  text-align: center;
+}
+.price-readout .val {
+  font-size: 2.35rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--lime-text);
+}
+.price-readout .unit {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+input[type="range"].lime-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--lime) var(--fill, 50%), var(--bg-elevated) var(--fill, 50%));
+  margin: 10px 0 6px;
+}
+html[dir="rtl"] input[type="range"].lime-slider {
+  background: linear-gradient(-90deg, var(--lime) var(--fill, 50%), var(--bg-elevated) var(--fill, 50%));
+}
+input[type="range"].lime-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 5px solid var(--lime);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+.offer-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--r-card);
+  padding: 14px;
+  margin-top: 10px;
+  animation: offerIn 0.38s var(--spring);
+}
+.offer-card.counter {
+  border-color: rgba(255, 176, 32, 0.45);
+}
+@keyframes offerIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.offer-timer-bar {
+  position: absolute;
+  bottom: 0;
+  inset-inline-start: 0;
+  height: 3px;
+  background: var(--lime);
+  width: 100%;
+  transform-origin: left;
+  transition: width 0.25s linear;
+}
+.offer-card.counter .offer-timer-bar { background: var(--warning); }
+
+.morocco-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #FFFFFF;
+  color: #111111;
+  border: 1.5px solid #111111;
+  border-radius: 7px;
+  padding: 2px 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  font-weight: 800;
+  direction: ltr;
+}
+.morocco-plate span.sep {
+  border-inline: 1px solid #999;
+  padding: 0 4px;
+}
+
+/* Hold 2s SOS Button */
+.sos-hold-btn {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  min-height: 68px;
+  border-radius: var(--r-card);
+  background: var(--danger);
+  color: #FFFFFF;
+  font-size: 1.05rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  box-shadow: 0 10px 28px rgba(255, 77, 77, 0.35);
+}
+.sos-hold-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0%;
+  background: rgba(0, 0, 0, 0.34);
+  pointer-events: none;
+}
+html[dir="rtl"] .sos-hold-fill {
+  inset: 0 0 0 auto;
+}
+.sos-hold-btn span { position: relative; z-index: 1; }
+
+.calm-beacon {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: var(--success-soft);
+  border: 2px solid var(--success);
+  display: grid;
+  place-items: center;
+  margin: 8px auto 14px;
+  animation: calmBreath 2.4s ease-in-out infinite;
+}
+@keyframes calmBreath {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.35); transform: scale(1); }
+  50% { box-shadow: 0 0 0 18px rgba(61, 220, 132, 0); transform: scale(1.04); }
+}
+
+/* OTP Inputs */
+.otp-row {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  direction: ltr;
+  margin: 18px 0;
+}
+.otp-box {
+  width: 58px;
+  height: 64px;
+  border-radius: 18px;
+  background: var(--bg-elevated);
+  border: 2px solid var(--border-strong);
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+.otp-box:focus { outline: none; border-color: var(--lime); }
+
+/* Chat Bubbles */
+.chat-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 200px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+.chat-msg {
+  max-width: 80%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  animation: offerIn 0.22s var(--spring);
+}
+.chat-msg.me {
+  align-self: flex-end;
+  background: var(--lime);
+  color: var(--lime-ink);
+  font-weight: 600;
+  border-bottom-right-radius: 6px;
+}
+.chat-msg.them {
+  align-self: flex-start;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border-bottom-left-radius: 6px;
+}
+html[dir="rtl"] .chat-msg.me { border-bottom-right-radius: 18px; border-bottom-left-radius: 6px; }
+html[dir="rtl"] .chat-msg.them { border-bottom-left-radius: 18px; border-bottom-right-radius: 6px; }
+
+/* Confetti Canvas */
+#confetti-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 940;
+  pointer-events: none;
+}
+
+/* Splash Screen */
+.splash-screen {
+  position: absolute;
+  inset: -44px 0 0 0;
+  z-index: 995;
+  background: #0E0E0E;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.splash-screen.out {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+.splash-bar {
+  width: 140px;
+  height: 4px;
+  border-radius: 4px;
+  background: #232323;
+  overflow: hidden;
+}
+.splash-bar i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: var(--lime);
+  animation: splashLoad 1.15s var(--ease) forwards;
+}
+@keyframes splashLoad { to { width: 100%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <!-- ==================== MOBILE DEVICE FRAME (390x844) ==================== -->
+  <main class="phone-bezel" aria-label="Simulateur mobile inDrive Next">
+    <div class="phone-screen" id="phone-screen">
+      <!-- Simulated iOS-style status bar -->
+      <div class="status-bar" aria-hidden="true">
+        <span class="t-num" id="sb-time">22:14</span>
+        <div class="dynamic-island"></div>
+        <div class="status-icons">
+          <svg width="15" height="11" viewBox="0 0 15 11" fill="currentColor"><rect x="0" y="7" width="2.5" height="4" rx="1"/><rect x="4" y="5" width="2.5" height="6" rx="1"/><rect x="8" y="3" width="2.5" height="8" rx="1"/><rect x="12" y="0" width="2.5" height="11" rx="1"/></svg>
+          <svg width="20" height="11" viewBox="0 0 20 11" fill="none"><rect x="0.7" y="0.7" width="16" height="9.6" rx="2.5" stroke="currentColor" stroke-width="1.3"/><rect x="2.2" y="2.2" width="11.5" height="6.6" rx="1.2" fill="#3DDC84"/><path d="M18 3.5V7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+
+      <!-- Mobile-only quick demo launcher -->
+      <button class="mobile-demo-pill" id="mobile-demo-trigger" aria-label="Mode démo">⚡ Démo</button>
+
+      <div class="app-body" id="app-body">
+        <!-- Interactive Simulated SVG City Map -->
+        <div class="map-layer" id="map-layer" role="region" aria-label="Carte interactive de la ville">
+          <svg id="city-svg" class="map-svg" viewBox="0 0 390 620" preserveAspectRatio="xMidYMid slice"></svg>
+          <div class="map-pick-banner" id="map-pick-banner" style="display:none">
+            <span id="map-pick-text">Touchez la carte pour choisir</span>
+            <button id="map-pick-cancel" style="font-weight:800;text-decoration:underline;min-height:36px;padding:0 6px">Annuler</button>
+          </div>
+        </div>
+
+        <!-- Top Floating HUD over Map -->
+        <div class="map-hud" id="map-hud">
+          <button class="shield-pill" id="hud-shield" aria-label="Statut bouclier sécurité">
+            <span class="shield-dot"></span>
+            <span id="hud-shield-label">Bouclier actif</span>
+          </button>
+          <div class="hud-actions">
+            <button class="fab-sm" id="hud-night" aria-label="Mode nuit">🌙</button>
+            <button class="fab-sm" id="hud-locate" aria-label="Recentrer sur ma position">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            </button>
+            <button class="fab-sm fab-sos" id="hud-sos" style="display:none" aria-label="Bouton SOS urgence">SOS</button>
+          </div>
+        </div>
+
+        <!-- Dynamic Bottom Sheet (Home, Route Preview, Negotiation, Live Trip) -->
+        <section class="sheet-wrap" id="bottom-sheet" aria-live="polite">
+          <div class="drag-handle" aria-hidden="true"></div>
+          <div class="sheet-scroll" id="sheet-content"></div>
+        </section>
+
+        <!-- Full-screen Overlay Pages (Onboarding, Auth, Search, History, Safety, Rewards, Settings, Help, Arrival) -->
+        <section class="screen-layer hidden" id="page-layer" aria-live="polite"></section>
+
+        <!-- Bottom Tab Navigation -->
+        <nav class="bottom-nav" id="bottom-nav" aria-label="Navigation principale"></nav>
+
+        <!-- Toast Feedback -->
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+        <!-- Modal Sheet (Driver Profile, Chat, Share Trip, SOS Flow, Check-in, Receipt, Edge States) -->
+        <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+          <div class="modal-sheet" id="modal-sheet"></div>
+        </div>
+
+        <!-- Confetti Canvas -->
+        <canvas id="confetti-canvas" width="390" height="844" aria-hidden="true"></canvas>
+
+        <!-- Splash Screen -->
+        <div class="splash-screen" id="splash-screen" aria-label="Chargement inDrive Next">
+          <svg width="78" height="78" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+            <rect width="120" height="120" rx="30" fill="#1B1B1B"/>
+            <path d="M60 18L94 32V58C94 80.5 79.5 97.8 60 105C40.5 97.8 26 80.5 26 58V32L60 18Z" fill="#0E0E0E" stroke="#C1F11D" stroke-width="4.5"/>
+            <path d="M46 66L60 41L74 66H64.5V80H55.5V66H46Z" fill="#C1F11D"/>
+          </svg>
+          <div style="text-align:center">
+            <div style="font-size:1.75rem;font-weight:800;letter-spacing:-0.03em;color:#FFFFFF">inDrive <span style="color:#C1F11D">Next</span></div>
+            <div style="font-size:0.75rem;letter-spacing:0.14em;text-transform:uppercase;color:#B8B8B8;margin-top:4px">Maroc · Mobilité Protégée</div>
+          </div>
+          <div class="splash-bar"><i></i></div>
+        </div>
+      </div>
+
+      <div class="home-indicator" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <!-- ==================== DISCREET MODE DÉMO PANEL (DESKTOP) ==================== -->
+  <aside class="demo-panel" id="demo-panel" aria-label="Mode démo — Raccourcis de présentation">
+    <div class="demo-head">
+      <span class="demo-badge"><i></i> <span id="dp-title">Mode démo</span></span>
+      <span style="font-size:0.7rem;color:#8E8E8E">390×844</span>
+    </div>
+    <p style="font-size:0.75rem;color:#B8B8B8;line-height:1.4" id="dp-sub">
+      Sautez instantanément vers n'importe quel écran ou testez les états limites pour votre démo.
+    </p>
+
+    <div class="demo-group">
+      <div class="demo-group-title" id="dp-g1">Parcours principal</div>
+      <div class="demo-grid">
+        <button class="demo-btn" data-jump="splash">1. Splash & Intro</button>
+        <button class="demo-btn" data-jump="auth">2. Auth + OTP</button>
+        <button class="demo-btn" data-jump="profile-setup">3. Profil & Contacts</button>
+        <button class="demo-btn" data-jump="home">4. Accueil Carte</button>
+        <button class="demo-btn" data-jump="search">5. Recherche</button>
+        <button class="demo-btn" data-jump="route">6. Aperçu Itinéraire</button>
+        <button class="demo-btn" data-jump="negotiate">7. Négociation</button>
+        <button class="demo-btn" data-jump="offers">8. Offres Live</button>
+        <button class="demo-btn" data-jump="driver-sheet">9. Fiche Conducteur</button>
+        <button class="demo-btn" data-jump="live">10. Course Active</button>
+        <button class="demo-btn" data-jump="sos">11. Flux SOS</button>
+        <button class="demo-btn" data-jump="arrival">12. Arrivée & Note</button>
+      </div>
+    </div>
+
+    <div class="demo-group">
+      <div class="demo-group-title" id="dp-g2">Hubs & Paramètres</div>
+      <div class="demo-grid">
+        <button class="demo-btn" data-jump="history">Historique</button>
+        <button class="demo-btn" data-jump="safety">Centre Sécurité</button>
+        <button class="demo-btn" data-jump="rewards">Récompenses</button>
+        <button class="demo-btn" data-jump="settings">Paramètres</button>
+        <button class="demo-btn full" data-jump="help">Aide & Support</button>
+      </div>
+    </div>
+
+    <div class="demo-group">
+      <div class="demo-group-title" id="dp-g3">Sécurité Nuit & États Limites</div>
+      <div class="demo-grid">
+        <button class="demo-btn full" data-edge="checkin" style="color:#3DDC84;border-color:rgba(61,220,132,0.35)">🌙 Check-in « Tout va bien ? »</button>
+        <button class="demo-btn danger" data-edge="no-driver">Aucun conducteur</button>
+        <button class="demo-btn danger" data-edge="expired">Offre expirée</button>
+        <button class="demo-btn danger" data-edge="offline">Connexion perdue</button>
+        <button class="demo-btn danger" data-edge="cancelled">Course annulée</button>
+      </div>
+    </div>
+
+    <div class="demo-group">
+      <div class="demo-group-title" id="dp-g4">Apparence & Langue</div>
+      <div class="demo-grid">
+        <button class="demo-btn" id="dp-lang">FR / العربية</button>
+        <button class="demo-btn" id="dp-theme">Sombre / Clair</button>
+        <button class="demo-btn full" id="dp-reset">↺ Réinitialiser la démo</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ========================================================================
+     1. BILINGUAL I18N DICTIONARY (FR DEFAULT + AR FULL RTL)
+     ======================================================================== */
+  const STRINGS = {
+    fr: {
+      app_tag: 'Mobilité Protégée',
+      nav_home: 'Course',
+      nav_history: 'Trajets',
+      nav_safety: 'Sécurité',
+      nav_rewards: 'Bonus',
+      nav_profile: 'Profil',
+      shield_active: 'Bouclier actif',
+      shield_shared: 'Trajet partagé',
+      skip: 'Passer',
+      next: 'Suivant',
+      start_now: 'Commencer',
+      ob1_title: 'Proposez votre juste prix',
+      ob1_desc: 'Vous gardez le contrôle : fixez votre tarif, comparez les contre-offres en temps réel et payez sans surprise.',
+      ob2_title: 'Conducteurs 100% vérifiés',
+      ob2_desc: 'CNIE, permis, casier et véhicule contrôlés. Consultez le profil complet et les avis avant de monter.',
+      ob3_title: 'Protégée à chaque instant, même la nuit',
+      ob3_desc: 'Partage en un geste, check-in nocturne automatique et bouton SOS discret à portée de pouce.',
+      auth_title: 'Bienvenue sur inDrive Next',
+      auth_sub: 'Entrez votre numéro marocain pour sécuriser votre compte.',
+      auth_phone_label: 'Numéro de téléphone',
+      auth_btn: 'Recevoir le code SMS',
+      auth_demo_fill: 'Remplir numéro démo',
+      otp_title: 'Code de vérification',
+      otp_sub: 'Saisissez le code envoyé au',
+      otp_hint: 'Code démo simulé : 2025',
+      otp_verify: 'Vérifier et continuer',
+      otp_err: 'Code incorrect. Essayez 2025.',
+      otp_resend: 'Renvoyer le code',
+      setup_title: 'Votre profil sécurité',
+      setup_sub: 'Personnalisez votre prénom et ajoutez au moins un proche de confiance.',
+      setup_name: 'Votre prénom',
+      setup_city: 'Votre ville',
+      setup_contacts: 'Contacts de confiance',
+      setup_add_contact: 'Ajouter',
+      setup_finish: 'Activer mon bouclier',
+      home_greeting: 'Salam',
+      home_night_note: 'Mode nuit actif · Vérification renforcée',
+      home_drivers_near: 'conducteurs vérifiés à proximité',
+      home_where: 'Où allez-vous ?',
+      place_home: 'Maison',
+      place_fac: 'Fac',
+      place_gare: 'Gare',
+      recent_trips: 'Trajets récents',
+      search_title: 'Choisir un trajet',
+      pickup_label: 'Départ',
+      dest_label: 'Destination',
+      pick_on_map: 'Choisir sur la carte',
+      pick_on_map_sub: 'Touchez directement votre destination',
+      cat_all: 'Tout',
+      cat_fac: 'Facs',
+      cat_gare: 'Gares',
+      cat_spot: 'Quartiers',
+      route_title: 'Aperçu du trajet',
+      route_fair: 'Fourchette équitable',
+      route_cta: 'Proposer mon prix',
+      nego_title: 'Votre proposition',
+      nego_your_price: 'Prix proposé',
+      nego_accept_chance: 'Chance d’acceptation',
+      chance_low: 'Faible',
+      chance_mid: 'Correcte',
+      chance_high: 'Élevée',
+      nego_launch: 'Lancer ma demande',
+      nego_matching: 'Recherche de conducteurs vérifiés...',
+      nego_viewing: 'conducteurs consultent votre offre',
+      nego_offers_title: 'Offres en direct',
+      nego_accepts: 'Accepte votre prix',
+      nego_counter: 'Contre-offre',
+      accept: 'Accepter',
+      decline: 'Refuser',
+      counter_btn: 'Contre-proposer',
+      send_counter: 'Envoyer',
+      verified_driver: 'Conducteur vérifié',
+      driver_profile: 'Profil conducteur',
+      driver_checks: 'Vérifications complètes',
+      chk_id: 'CNIE / Identité vérifiée',
+      chk_license: 'Permis de conduire valide',
+      chk_bg: 'Casier & antécédents vérifiés',
+      chk_car: 'Véhicule & assurance contrôlés',
+      driver_langs: 'Langues parlées',
+      driver_badges: 'Badges communauté',
+      driver_reviews: 'Avis récents',
+      live_approaching: 'En approche',
+      live_arrived_pickup: 'Votre conducteur est là',
+      live_en_route: 'En route vers votre destination',
+      live_verify_title: 'Contrôle avant de monter',
+      live_board_btn: 'Je suis à bord · Démarrer',
+      live_chat: 'Message',
+      live_share: 'Partager trajet',
+      live_call: 'Appel masqué',
+      live_sos: 'SOS',
+      live_cancel: 'Annuler la course',
+      chat_placeholder: 'Écrivez un message...',
+      chat_sim_note: 'Messagerie protégée · Numéro personnel masqué',
+      share_title: 'Partager mon trajet',
+      share_sub: 'Vos proches reçoivent votre position en direct, la plaque et le profil du conducteur.',
+      share_send: 'Envoyer le suivi en direct',
+      share_copy: 'Copier le lien sécurisé',
+      sos_title: 'Assistance d’urgence',
+      sos_sub: 'En cas de danger ou malaise, maintenez le bouton 2 secondes pour alerter vos proches et l’équipe sécurité 24/7.',
+      sos_hold: 'Maintenir 2 s pour alerter',
+      sos_holding: 'Maintenez encore...',
+      sos_confirm_title: 'Alerte déclenchée',
+      sos_confirm_sub: 'Partage GPS en direct et identité du véhicule transmis instantanément.',
+      sos_help_title: 'Aide en route',
+      sos_help_sub: 'Respirez calmement. Votre position est suivie en continu par nos opérateurs à Casablanca et vos contacts.',
+      sos_safe_btn: 'Je suis en sécurité · Clôturer',
+      checkin_title: 'Tout va bien ?',
+      checkin_sub: 'Trajet de nuit · Contrôle de routine pour votre tranquillité.',
+      checkin_ok: 'Oui, tout va bien',
+      checkin_help: 'J’ai besoin d’aide',
+      arr_title: 'Vous êtes arrivé !',
+      arr_saved: 'économisés vs tarif moyen',
+      arr_pay_summary: 'Récapitulatif paiement',
+      arr_rate: 'Notez votre trajet',
+      arr_tip: 'Pourboire pour le conducteur',
+      arr_points: 'Points gagnés',
+      arr_done: 'Terminer',
+      hist_title: 'Vos trajets',
+      hist_empty: 'Aucun trajet pour le moment. Lancez votre première course sécurisée !',
+      hist_receipt: 'Reçu de course',
+      hist_redo: 'Refaire ce trajet',
+      safe_title: 'Centre de sécurité',
+      safe_contacts: 'Contacts de confiance',
+      safe_prefs: 'Préférences de protection',
+      safe_rules: 'Règles de partage',
+      safe_emergency: 'Numéros d’urgence (Maroc)',
+      rew_title: 'Récompenses Next',
+      rew_level: 'Niveau 2 · Voyageur Protégé',
+      set_title: 'Paramètres & Profil',
+      set_lang: 'Langue / اللغة',
+      set_theme: 'Apparence',
+      set_dark: 'Sombre',
+      set_light: 'Clair',
+      set_notifs: 'Notifications',
+      help_title: 'Aide & FAQ',
+      edge_no_driver_t: 'Aucun conducteur disponible',
+      edge_no_driver_d: 'Peu de conducteurs acceptent ce tarif à cette heure. Essayez d’augmenter légèrement votre proposition.',
+      edge_expired_t: 'Offre expirée',
+      edge_expired_d: 'Les conducteurs ont reçu d’autres demandes. Relancez votre offre en un tap.',
+      edge_offline_t: 'Connexion perdue',
+      edge_offline_d: 'Vérifiez votre réseau. Le bouton SOS et les numéros d’urgence 19 / 15 / 177 restent accessibles.',
+      edge_cancelled_t: 'Course annulée',
+      edge_cancelled_d: 'Le conducteur a dû annuler. Aucun frais appliqué. Trouvons-vous un autre conducteur vérifié.',
+      retry: 'Réessayer',
+      bump_10: 'Augmenter de +10 DH',
+      close: 'Fermer',
+      cash: 'Espèces',
+      card: 'Carte',
+      currency: 'DH',
+      km: 'km',
+      min: 'min',
+      trips_lbl: 'trajets',
+      since_lbl: 'Depuis',
+      dist_lbl: 'Distance',
+      dur_lbl: 'Durée est.',
+      plate_lbl: 'Plaque',
+      base_fare: 'Tarif négocié',
+      tip_lbl: 'Pourboire',
+      total_lbl: 'Total',
+      edit_btn: 'Éditer',
+      replay_intro: 'Revoir l’introduction',
+      contact_support: 'Contacter l’assistance 24/7',
+      police_lbl: 'Police',
+      fire_lbl: 'Pompiers',
+      gend_lbl: 'Gendarmerie',
+      badges_title: 'Badges & Avantages',
+      in_progress: 'En cours',
+      invite_friend: 'Invitez un ami · +50 pts chacun',
+      gps_sent_to: 'Position GPS envoyée à',
+      sec_team_live: 'Équipe Sécurité 24/7 connectée',
+      sos_case: 'Dossier d’urgence',
+      name_placeholder: 'Prénom (ex: Amine)',
+      notif_offers: 'Offres conducteurs en direct',
+      notif_safety: 'Alertes de sécurité & check-in',
+      notif_promos: 'Bonus & récompenses Next'
+    },
+    ar: {
+      app_tag: 'تنقّل آمن ومحمي',
+      nav_home: 'الرحلة',
+      nav_history: 'السجل',
+      nav_safety: 'الأمان',
+      nav_rewards: 'المكافآت',
+      nav_profile: 'حسابي',
+      shield_active: 'الدرع مفعّل',
+      shield_shared: 'الرحلة مُشارَكة',
+      skip: 'تخطّي',
+      next: 'التالي',
+      start_now: 'ابدأ الآن',
+      ob1_title: 'اقترح سعرك العادل',
+      ob1_desc: 'أنت صاحب القرار: حدّد الثمن المناسب، قارن عروض السائقين لحظياً وادفع بدون مفاجآت.',
+      ob2_title: 'سائقون موثّقون 100%',
+      ob2_desc: 'بطاقة الهوية، رخصة السياقة، السجل العدلي والسيارة كلّها مراقَبة قبل أن تركب.',
+      ob3_title: 'حماية في كل لحظة، حتى ليلاً',
+      ob3_desc: 'مشاركة فورية للمسار، تطمين ليلي تلقائي، وزر طوارئ SOS رهن إشارتك.',
+      auth_title: 'مرحباً بك في inDrive Next',
+      auth_sub: 'أدخل رقم هاتفك المغربي لتأمين حسابك.',
+      auth_phone_label: 'رقم الهاتف',
+      auth_btn: 'استلام رمز التحقق SMS',
+      auth_demo_fill: 'تعبئة رقم تجريبي',
+      otp_title: 'رمز التحقق',
+      otp_sub: 'أدخل الرمز المرسل إلى',
+      otp_hint: 'الرمز التجريبي: 2025',
+      otp_verify: 'تأكيد ومتابعة',
+      otp_err: 'الرمز غير صحيح. جرّب 2025.',
+      otp_resend: 'إعادة إرسال الرمز',
+      setup_title: 'ملف الأمان الخاص بك',
+      setup_sub: 'أضف اسمك الشخصي وجهة اتصال موثوقة واحدة على الأقل.',
+      setup_name: 'الاسم الشخصي',
+      setup_city: 'مدينتك',
+      setup_contacts: 'جهات الاتصال الموثوقة',
+      setup_add_contact: 'إضافة',
+      setup_finish: 'تفعيل درع الأمان',
+      home_greeting: 'أهلاً',
+      home_night_note: 'الوضع الليلي مفعّل · حماية معزّزة',
+      home_drivers_near: 'سائقين موثّقين بالقرب منك',
+      home_where: 'إلى أين تذهب؟',
+      place_home: 'المنزل',
+      place_fac: 'الكلية',
+      place_gare: 'المحطة',
+      recent_trips: 'الرحلات الأخيرة',
+      search_title: 'اختر مسارك',
+      pickup_label: 'الانطلاق',
+      dest_label: 'الوجهة',
+      pick_on_map: 'اختر من الخريطة',
+      pick_on_map_sub: 'اضغط مباشرة على نقطتك',
+      cat_all: 'الكل',
+      cat_fac: 'الجامعات',
+      cat_gare: 'المحطات',
+      cat_spot: 'الأحياء',
+      route_title: 'معاينة المسار',
+      route_fair: 'النطاق السعري العادل',
+      route_cta: 'اقترح سعرك',
+      nego_title: 'عرضك السعري',
+      nego_your_price: 'السعر المقترح',
+      nego_accept_chance: 'احتمال القبول',
+      chance_low: 'ضعيف',
+      chance_mid: 'متوسط',
+      chance_high: 'مرتفع',
+      nego_launch: 'إرسال الطلب',
+      nego_matching: 'جارٍ البحث عن سائقين موثّقين...',
+      nego_viewing: 'سائقين يطّلعون على عرضك',
+      nego_offers_title: 'العروض المباشرة',
+      nego_accepts: 'يقبل سعرك',
+      nego_counter: 'عرض مضاد',
+      accept: 'قبول',
+      decline: 'رفض',
+      counter_btn: 'مفاوضة',
+      send_counter: 'إرسال',
+      verified_driver: 'سائق موثّق',
+      driver_profile: 'ملف السائق',
+      driver_checks: 'قائمة التحقق الكاملة',
+      chk_id: 'الهوية الوطنية موثّقة',
+      chk_license: 'رخصة السياقة صالحة',
+      chk_bg: 'السجل العدلي نظيف ومُراجَع',
+      chk_car: 'السيارة والتأمين مفحوصان',
+      driver_langs: 'اللغات',
+      driver_badges: 'شارات الثقة',
+      driver_reviews: 'تقييمات حديثة',
+      live_approaching: 'في الطريق إليك',
+      live_arrived_pickup: 'سائقك وصل إلى النقطة',
+      live_en_route: 'في الطريق إلى وجهتك',
+      live_verify_title: 'تأكيد الأمان قبل الركوب',
+      live_board_btn: 'ركبت السيارة · ابدأ الرحلة',
+      live_chat: 'رسالة',
+      live_share: 'مشاركة المسار',
+      live_call: 'اتصال محمي',
+      live_sos: 'طوارئ',
+      live_cancel: 'إلغاء الرحلة',
+      chat_placeholder: 'اكتب رسالة...',
+      chat_sim_note: 'مراسلة محمية · رقمك الشخصي يبقى مخفياً',
+      share_title: 'مشاركة رحلتي',
+      share_sub: 'يتوصّل المقرّبون بموقعك المباشر ورقم اللوحة ومعلومات السائق.',
+      share_send: 'إرسال رابط التتبع المباشر',
+      share_copy: 'نسخ الرابط الآمن',
+      sos_title: 'مساعدة الطوارئ',
+      sos_sub: 'عند الخطر، اضغط مطوّلاً لمدة ثانيتين لإشعار المقرّبين وفريق الأمان 24/7.',
+      sos_hold: 'اضغط مطوّلاً ثانيتين للطوارئ',
+      sos_holding: 'واصل الضغط...',
+      sos_confirm_title: 'تم تأكيد التنبيه',
+      sos_confirm_sub: 'تم إرسال موقعك المباشر وبيانات السيارة فوراً.',
+      sos_help_title: 'المساعدة في الطريق',
+      sos_help_sub: 'حافظ على هدوئك. فريق الأمان في الدار البيضاء وجهات اتصالك يتابعون موقعك الآن.',
+      sos_safe_btn: 'أنا بأمان الآن · إغلاق',
+      checkin_title: 'هل كل شيء على ما يرام؟',
+      checkin_sub: 'رحلة ليلية · تحقق روتيني لضمان سلامتك.',
+      checkin_ok: 'نعم، كل شيء بخير',
+      checkin_help: 'أحتاج إلى مساعدة',
+      arr_title: 'لقد وصلت بالسلامة!',
+      arr_saved: 'تم توفيرها مقارنة بالمتوسط',
+      arr_pay_summary: 'ملخص الدفع',
+      arr_rate: 'قيّم رحلتك',
+      arr_tip: 'إكرامية للسائق',
+      arr_points: 'النقاط المكتسبة',
+      arr_done: 'إنهاء',
+      hist_title: 'سجل رحلاتك',
+      hist_empty: 'لا توجد رحلات بعد. اطلب رحلتك الآمنة الأولى الآن!',
+      hist_receipt: 'إيصال الرحلة',
+      hist_redo: 'إعادة هذا المسار',
+      safe_title: 'مركز الأمان',
+      safe_contacts: 'جهات الاتصال الموثوقة',
+      safe_prefs: 'تفضيلات الحماية',
+      safe_rules: 'قواعد المشاركة',
+      safe_emergency: 'أرقام الطوارئ بالمغرب',
+      rew_title: 'مكافآت Next',
+      rew_level: 'المستوى 2 · مسافر محمي',
+      set_title: 'الإعدادات والملف',
+      set_lang: 'اللغة / Langue',
+      set_theme: 'المظهر',
+      set_dark: 'داكن',
+      set_light: 'فاتح',
+      set_notifs: 'الإشعارات',
+      help_title: 'المساعدة والأسئلة',
+      edge_no_driver_t: 'لم يُعثر على سائق',
+      edge_no_driver_d: 'عدد قليل من السائقين يقبلون هذا السعر حالياً. جرّب رفع العرض قليلاً.',
+      edge_expired_t: 'انتهت صلاحية العرض',
+      edge_expired_d: 'انشغل السائقون بطلبات أخرى. أعد إرسال طلبك بلمسة واحدة.',
+      edge_offline_t: 'انقطع الاتصال بالإنترنت',
+      edge_offline_d: 'تحقق من الشبكة. زر الطوارئ وأرقام 19 / 15 / 177 تبقى شغّالة دائماً.',
+      edge_cancelled_t: 'تم إلغاء الرحلة',
+      edge_cancelled_d: 'اضطر السائق للإلغاء. لن تُحتسب أي رسوم. لنبحث لك عن سائق آخر موثّق.',
+      retry: 'إعادة المحاولة',
+      bump_10: 'زيادة 10 درهم',
+      close: 'إغلاق',
+      cash: 'نقداً',
+      card: 'بطاقة',
+      currency: 'درهم',
+      km: 'كلم',
+      min: 'د',
+      trips_lbl: 'رحلة',
+      since_lbl: 'منذ',
+      dist_lbl: 'المسافة',
+      dur_lbl: 'المدة المقدرة',
+      plate_lbl: 'اللوحة',
+      base_fare: 'السعر المتفق عليه',
+      tip_lbl: 'الإكرامية',
+      total_lbl: 'المجموع',
+      edit_btn: 'تعديل',
+      replay_intro: 'إعادة عرض المقدمة',
+      contact_support: 'التواصل مع الدعم 24/7',
+      police_lbl: 'الشرطة',
+      fire_lbl: 'الوقاية المدنية',
+      gend_lbl: 'الدرك الملكي',
+      badges_title: 'الشارات والامتيازات',
+      in_progress: 'قيد الإنجاز',
+      invite_friend: 'ادعُ صديقاً · +50 نقطة لكل منكما',
+      gps_sent_to: 'تم إرسال موقع GPS إلى',
+      sec_team_live: 'فريق الأمان 24/7 متصل الآن',
+      sos_case: 'ملف الطوارئ',
+      name_placeholder: 'الاسم (مثال: أمين)',
+      notif_offers: 'عروض السائقين المباشرة',
+      notif_safety: 'تنبيهات الأمان والتطمين الليلي',
+      notif_promos: 'المكافآت والعروض'
+    }
+  };
+
+  /* ========================================================================
+     2. SIMULATED MOROCCAN DATA (CITIES, POIS, DRIVERS, FAQ, HISTORY)
+     ======================================================================== */
+  const CITIES = {
+    Casablanca: { fr: 'Casablanca', ar: 'الدار البيضاء', coast: true, waterPath: 'M0,0 L390,0 L390,74 Q240,94 120,76 L0,88 Z' },
+    Rabat:      { fr: 'Rabat', ar: 'الرباط', coast: true, waterPath: 'M280,0 L390,0 L390,260 Q320,170 300,90 Z' },
+    Marrakech:  { fr: 'Marrakech', ar: 'مراكش', coast: false, waterPath: '' },
+    Tanger:     { fr: 'Tanger', ar: 'طنجة', coast: true, waterPath: 'M0,0 L390,0 L390,95 Q195,120 0,80 Z' },
+    Fès:        { fr: 'Fès', ar: 'فاس', coast: false, waterPath: '' },
+    Agadir:     { fr: 'Agadir', ar: 'أكادير', coast: true, waterPath: 'M0,0 L95,0 Q115,210 85,620 L0,620 Z' }
+  };
+
+  const PLACES = [
+    // Casablanca
+    { id: 'c1', city: 'Casablanca', cat: 'fac', fr: 'Faculté Hassan II · Aïn Chock', ar: 'كلية الحسن الثاني · عين الشق', x: 145, y: 460, kmBase: 5.4 },
+    { id: 'c2', city: 'Casablanca', cat: 'gare', fr: 'Gare Casa-Port', ar: 'محطة الدار البيضاء الميناء', x: 245, y: 125, kmBase: 4.8 },
+    { id: 'c3', city: 'Casablanca', cat: 'gare', fr: 'Gare Casa-Voyageurs', ar: 'محطة الدار البيضاء المسافرين', x: 315, y: 215, kmBase: 6.2 },
+    { id: 'c4', city: 'Casablanca', cat: 'spot', fr: 'Maârif · Twin Center', ar: 'المعاريف · توين سنتر', x: 175, y: 270, kmBase: 2.6 },
+    { id: 'c5', city: 'Casablanca', cat: 'spot', fr: 'Corniche Aïn Diab', ar: 'كورنيش عين الذئاب', x: 65, y: 145, kmBase: 6.9 },
+    { id: 'c6', city: 'Casablanca', cat: 'spot', fr: 'Morocco Mall', ar: 'موروكو مول', x: 45, y: 310, kmBase: 8.7 },
+    { id: 'c7', city: 'Casablanca', cat: 'fac', fr: 'Technopark · Route Nouaceur', ar: 'تكنوبارك · طريق النواصر', x: 215, y: 495, kmBase: 7.3 },
+    // Rabat
+    { id: 'r1', city: 'Rabat', cat: 'gare', fr: 'Gare Rabat-Agdal', ar: 'محطة الرباط أكدال', x: 175, y: 325, kmBase: 4.2 },
+    { id: 'r2', city: 'Rabat', cat: 'fac', fr: 'Faculté des Sciences · Agdal', ar: 'كلية العلوم · أكدال', x: 145, y: 390, kmBase: 5.1 },
+    { id: 'r3', city: 'Rabat', cat: 'spot', fr: 'Tour Hassan & Bouregreg', ar: 'صومعة حسان وأبي رقراق', x: 265, y: 145, kmBase: 4.6 },
+    { id: 'r4', city: 'Rabat', cat: 'spot', fr: 'Mega Mall · Souissi', ar: 'ميغا مول · السويسي', x: 290, y: 465, kmBase: 7.8 },
+    // Marrakech
+    { id: 'm1', city: 'Marrakech', cat: 'spot', fr: 'Guéliz · Carré Eden', ar: 'جليز · كاري إيدن', x: 160, y: 220, kmBase: 3.1 },
+    { id: 'm2', city: 'Marrakech', cat: 'gare', fr: 'Gare de Marrakech', ar: 'محطة مراكش', x: 115, y: 280, kmBase: 4.0 },
+    { id: 'm3', city: 'Marrakech', cat: 'fac', fr: 'Université Cadi Ayyad', ar: 'جامعة القاضي عياض', x: 240, y: 170, kmBase: 5.5 },
+    { id: 'm4', city: 'Marrakech', cat: 'spot', fr: 'Jemaa el-Fna', ar: 'ساحة جامع الفنا', x: 265, y: 375, kmBase: 4.9 },
+    // Tanger
+    { id: 't1', city: 'Tanger', cat: 'gare', fr: 'Gare Tanger Ville (Al Boraq)', ar: 'محطة طنجة المدينة', x: 255, y: 215, kmBase: 4.4 },
+    { id: 't2', city: 'Tanger', cat: 'spot', fr: 'Malabata · Corniche', ar: 'مالاباطا · الكورنيش', x: 310, y: 140, kmBase: 5.8 },
+    { id: 't3', city: 'Tanger', cat: 'fac', fr: 'ENCG Tanger', ar: 'المدرسة الوطنية للتجارة طنجة', x: 110, y: 365, kmBase: 6.1 },
+    // Fès & Agadir
+    { id: 'f1', city: 'Fès', cat: 'gare', fr: 'Gare de Fès', ar: 'محطة فاس', x: 175, y: 265, kmBase: 3.8 },
+    { id: 'f2', city: 'Fès', cat: 'fac', fr: 'USMBA · Campus Dhar El Mahraz', ar: 'جامعة سيدي محمد بن عبد الله', x: 265, y: 390, kmBase: 5.7 },
+    { id: 'a1', city: 'Agadir', cat: 'spot', fr: 'Marina d’Agadir', ar: 'مارينا أكادير', x: 135, y: 165, kmBase: 4.5 },
+    { id: 'a2', city: 'Agadir', cat: 'fac', fr: 'Université Ibn Zohr', ar: 'جامعة ابن زهر', x: 270, y: 380, kmBase: 6.3 }
+  ];
+
+  const TIERS = [
+    { id: 'eco', fr: 'Éco', ar: 'اقتصادي', mult: 1.0, icon: '🚗', descFr: 'Berline fiable', descAr: 'سيارة مريحة' },
+    { id: 'moto', fr: 'Moto', ar: 'دراجة', mult: 0.65, icon: '🛵', descFr: 'Rapide en ville', descAr: 'سريعة بالمدينة' },
+    { id: 'confort', fr: 'Confort', ar: 'مريح', mult: 1.32, icon: '🚙', descFr: 'SUV / berline clim', descAr: 'سيارة فسيحة' },
+    { id: 'nuit', fr: 'Nuit Sûre', ar: 'ليل آمن', mult: 1.15, icon: '🛡️', descFr: 'Top note + suivi', descAr: 'أعلى تقييم' }
+  ];
+
+  const DRIVERS = [
+    {
+      id: 'd1', name: 'Salma K.', rating: '4.96', trips: 1420, since: '2022',
+      car: 'Renault Clio 5', colorFr: 'Gris Titanium', colorAr: 'رمادي', colorHex: '#8E9399',
+      plate: '12057 | ب | 1', eta: 3, ratio: 1.0,
+      skin: '#D99B78', hair: '#1E1918', hijab: true, shirt: '#3B5249',
+      langsFr: ['Darija', 'Français', 'Arabe', 'Anglais'],
+      langsAr: ['الدارجة', 'الفرنسية', 'العربية', 'الإنجليزية'],
+      badgesFr: ['Top Sécurité Nuit', 'Conduite Douce', 'Voiture Impeccable'],
+      badgesAr: ['الأفضل أماناً ليلاً', 'سياقة هادئة', 'سيارة نظيفة'],
+      reviews: [
+        { author: 'Inès M.', date: 'Hier · 23:15', textFr: 'Trajet tardif super rassurant, conduite très calme.', textAr: 'رحلة ليلية مطمئنة جداً وسياقة هادئة.', stars: 5 },
+        { author: 'Ayoub R.', date: 'Il y a 3 j', textFr: 'Ponctuelle et voiture nickel.', textAr: 'دقيقة في الموعد والسيارة نظيفة.', stars: 5 }
+      ]
+    },
+    {
+      id: 'd2', name: 'Yassine B.', rating: '4.91', trips: 2180, since: '2021',
+      car: 'Dacia Logan', colorFr: 'Blanc Glacier', colorAr: 'أبيض', colorHex: '#EAEAEA',
+      plate: '48213 | أ | 6', eta: 2, ratio: 0.94,
+      skin: '#C78A64', hair: '#181818', hijab: false, shirt: '#273043',
+      langsFr: ['Darija', 'Français', 'Arabe'],
+      langsAr: ['الدارجة', 'الفرنسية', 'العربية'],
+      badgesFr: ['Ponctualité 99%', 'Prix Juste'],
+      badgesAr: ['انضباط 99%', 'سعر عادل'],
+      reviews: [
+        { author: 'Sara L.', date: 'Il y a 2 j', textFr: 'Respectueux, connaît tous les raccourcis de Casa.', textAr: 'محترم ويعرف كل الطرق المختصرة.', stars: 5 },
+        { author: 'Hamza T.', date: 'Il y a 5 j', textFr: 'Accepte toujours le juste prix.', textAr: 'يقبل دائماً السعر العادل.', stars: 5 }
+      ]
+    },
+    {
+      id: 'd3', name: 'Karim E.', rating: '4.88', trips: 1690, since: '2022',
+      car: 'Peugeot 208', colorFr: 'Noir Onyx', colorAr: 'أسود', colorHex: '#252525',
+      plate: '77402 | هـ | 4', eta: 4, ratio: 1.08,
+      skin: '#B5744F', hair: '#141414', hijab: false, shirt: '#3F2E2E',
+      langsFr: ['Darija', 'Amazigh', 'Français'],
+      langsAr: ['الدارجة', 'الأمازيغية', 'الفرنسية'],
+      badgesFr: ['Confort Clim', 'Musique Chill'],
+      badgesAr: ['مكيّفة ومريحة', 'أجواء هادئة'],
+      reviews: [
+        { author: 'Nadia B.', date: 'Il y a 1 sem', textFr: 'Voiture confortable et climatisation au top.', textAr: 'سيارة مريحة جداً وتكييف ممتاز.', stars: 5 }
+      ]
+    },
+    {
+      id: 'd4', name: 'Omar T.', rating: '4.83', trips: 950, since: '2023',
+      car: 'Hyundai i10', colorFr: 'Rouge Rubis', colorAr: 'أحمر', colorHex: '#D94343',
+      plate: '30981 | د | 6', eta: 5, ratio: 0.9,
+      skin: '#D1936D', hair: '#24201E', hijab: false, shirt: '#2B3A4A',
+      langsFr: ['Darija', 'Arabe', 'Français'],
+      langsAr: ['الدارجة', 'العربية', 'الفرنسية'],
+      badgesFr: ['Réponse Rapide'],
+      badgesAr: ['استجابة سريعة'],
+      reviews: [
+        { author: 'Mehdi Z.', date: 'Il y a 4 j', textFr: 'Arrivé en 3 minutes devant la gare.', textAr: 'وصل خلال 3 دقائق أمام المحطة.', stars: 5 }
+      ]
+    }
+  ];
+
+  const FAQS = [
+    {
+      qFr: 'Comment fonctionne la négociation du prix ?',
+      aFr: 'Vous proposez le tarif qui vous semble juste grâce à notre fourchette conseillée. Les conducteurs proches peuvent accepter directement ou envoyer une contre-offre que vous êtes libre d’accepter, refuser ou renégocier.',
+      qAr: 'كيف تعمل مفاوضة السعر؟',
+      aAr: 'تقترح السعر الذي تراه عادلاً انطلاقاً من النطاق المقترح. يمكن للسائقين قبول سعرك فوراً أو إرسال عرض مضاد يمكنك قبوله أو رفضه أو التفاوض عليه.'
+    },
+    {
+      qFr: 'Comment les conducteurs sont-ils vérifiés ?',
+      aFr: 'Chaque conducteur fournit sa CNIE, son permis de conduire, un extrait de casier judiciaire récent, l’assurance et la carte grise. Le badge « Conducteur vérifié » garantit que ces 4 contrôles sont à jour.',
+      qAr: 'كيف يتم التحقق من السائقين؟',
+      aAr: 'يقدّم كل سائق البطاقة الوطنية، رخصة السياقة، السجل العدلي، والتأمين والبطاقة الرمادية. شارة «سائق موثّق» تضمن استيفاء هذه الشروط الأربعة.'
+    },
+    {
+      qFr: 'Que se passe-t-il si j’appuie 2 secondes sur SOS ?',
+      aFr: 'Vos contacts de confiance reçoivent immédiatement un lien GPS en direct avec l’immatriculation et le nom du conducteur. L’écran passe au mode calme « Aide en route » avec accès direct au 19, 15 et 177.',
+      qAr: 'ماذا يحدث عند الضغط مطوّلاً على زر الطوارئ SOS؟',
+      aAr: 'يتوصّل المقرّبون فوراً بموقعك المباشر ورقم لوحة السيارة وهوية السائق، وتتحوّل الشاشة إلى وضع «المساعدة في الطريق» مع اتصال مباشر بأرقام 19 و15 و177.'
+    },
+    {
+      qFr: 'Mon numéro de téléphone est-il visible par le conducteur ?',
+      aFr: 'Jamais. Tous les appels passent par un relais masqué et la messagerie intégrée chiffre vos échanges.',
+      qAr: 'هل يظهر رقم هاتفي للسائق؟',
+      aAr: 'أبداً. جميع المكالمات تمر عبر رقم مخفي، والمحادثة داخل التطبيق تحافظ على خصوصيتك.'
+    }
+  ];
+
+  /* ========================================================================
+     3. CENTRAL STATE STORE (PERSISTED + REACTIVE)
+     ======================================================================== */
+  const lsGet = (k, def) => {
+    try { const v = localStorage.getItem('inext_' + k); return v ? JSON.parse(v) : def; } catch (_) { return def; }
+  };
+  const lsSet = (k, v) => {
+    try { localStorage.setItem('inext_' + k, JSON.stringify(v)); } catch (_) {}
+  };
+
+  const DEFAULT_HISTORY = [
+    { id: 'h1', fromFr: 'Maârif', fromAr: 'المعاريف', toFr: 'Gare Casa-Port', toAr: 'محطة الدار البيضاء الميناء', placeId: 'c2', price: 24, fair: 27, tip: 0, pay: 'cash', rating: 5, driverId: 'd1', date: Date.now() - 86400000 * 1, tagsFr: ['Conduite sûre', 'Ponctuel'] },
+    { id: 'h2', fromFr: 'Faculté Hassan II', fromAr: 'كلية الحسن الثاني', toFr: 'Corniche Aïn Diab', toAr: 'كورنيش عين الذئاب', placeId: 'c5', price: 32, fair: 35, tip: 5, pay: 'card', rating: 5, driverId: 'd2', date: Date.now() - 86400000 * 3, tagsFr: ['Voiture propre', 'Agréable'] }
+  ];
+
+  const state = {
+    lang: lsGet('lang', 'fr'),
+    theme: lsGet('theme', 'dark'),
+    nightAtmosphere: lsGet('night', true),
+    route: lsGet('seenIntro', false) ? 'home' : 'onboarding',
+    activeTab: 'home',
+    obStep: 0,
+    user: lsGet('user', {
+      name: 'Salma',
+      phone: '+212 6 61 42 89 10',
+      city: 'Casablanca',
+      points: 340,
+      pinCode: '4821'
+    }),
+    contacts: lsGet('contacts', [
+      { id: 'ct1', name: 'Maman', phone: '+212 6 62 11 40 22', autoShare: true },
+      { id: 'ct2', name: 'Yasmine', phone: '+212 6 70 84 19 05', autoShare: true }
+    ]),
+    safetyPrefs: lsGet('safetyPrefs', {
+      nightCheckin: true,
+      ridePin: true,
+      autoShareNight: true,
+      routeDeviationAlert: true
+    }),
+    notifs: lsGet('notifs', { offers: true, safety: true, promos: false }),
+    savedPlaces: {
+      home: { key: 'home', fr: 'Maison · Maârif', ar: 'المنزل · المعاريف', x: 165, y: 275, km: 2.5 },
+      fac:  { key: 'fac',  fr: 'Fac · Aïn Chock', ar: 'الكلية · عين الشق', x: 145, y: 460, km: 5.4 },
+      gare: { key: 'gare', fr: 'Gare · Casa-Port', ar: 'المحطة · الدار البيضاء الميناء', x: 245, y: 125, km: 4.8 }
+    },
+    history: lsGet('history', DEFAULT_HISTORY),
+
+    // Trip flow state
+    pickup: { fr: 'Ma position · Gauthier', ar: 'موقعي · غوتييه', x: 195, y: 310 },
+    dest: null,
+    tierIdx: 0,
+    proposedPrice: 26,
+    fairRange: [23, 30],
+    payMethod: 'cash',
+    searchingDrivers: false,
+    viewingCount: 4,
+    offers: [],
+    activeDriver: null,
+    agreedPrice: 26,
+    tripStage: 'idle', // idle | approaching | arrived_pickup | en_route | completed
+    tripProgress: 0,
+    tripShared: false,
+    pickupChecks: { plate: false, car: false, pin: false },
+    chatMsgs: [],
+    mapPickMode: false,
+    searchCat: 'all',
+    searchQuery: '',
+    sosStage: 'hold', // hold | confirmed | help_en_route
+    edgeState: null // null | no-driver | expired | offline | cancelled
+  };
+
+  let timers = [];
+  const clearAllTimers = () => { timers.forEach(id => { clearTimeout(id); clearInterval(id); }); timers = []; };
+  const addTimeout = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
+  const addInterval = (fn, ms) => { const id = setInterval(fn, ms); timers.push(id); return id; };
+
+  /* ========================================================================
+     4. HELPERS & TRANSLATION
+     ======================================================================== */
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const t = k => (STRINGS[state.lang] && STRINGS[state.lang][k]) || STRINGS.fr[k] || k;
+  const locName = obj => !obj ? '' : (state.lang === 'ar' ? (obj.ar || obj.fr || obj.name) : (obj.fr || obj.ar || obj.name));
+  const buzz = (pattern = 12) => { try { navigator.vibrate && navigator.vibrate(pattern); } catch (_) {} };
+  const prefersReducedMotion = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function showToast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._h);
+    showToast._h = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  function applyThemeAndLang() {
+    document.documentElement.lang = state.lang;
+    document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    const metaTheme = $('#meta-theme');
+    if (metaTheme) metaTheme.setAttribute('content', state.theme === 'dark' ? '#0E0E0E' : '#F4F5F0');
+    const sbTime = $('#sb-time');
+    if (sbTime) sbTime.textContent = state.nightAtmosphere ? '22:45' : '14:20';
+    lsSet('lang', state.lang);
+    lsSet('theme', state.theme);
+    lsSet('night', state.nightAtmosphere);
+  }
+
+  /* ========================================================================
+     5. ROUTER & FOCUS MANAGEMENT
+     ======================================================================== */
+  let lastFocus = null;
+  function openModal(html, label = 'Dialogue') {
+    lastFocus = document.activeElement;
+    const sheet = $('#modal-sheet');
+    const bd = $('#modal-backdrop');
+    sheet.innerHTML = `<div class="drag-handle" aria-hidden="true"></div>${html}`;
+    bd.setAttribute('aria-label', label);
+    bd.classList.add('open');
+    const firstBtn = sheet.querySelector('button, input, [tabindex]');
+    if (firstBtn) setTimeout(() => firstBtn.focus(), 60);
+  }
+
+  function closeModal() {
+    const bd = $('#modal-backdrop');
+    bd.classList.remove('open');
+    $('#modal-sheet').innerHTML = '';
+    if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
+  }
+
+  $('#modal-backdrop').addEventListener('click', e => {
+    if (e.target.id === 'modal-backdrop') closeModal();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('#modal-backdrop').classList.contains('open')) closeModal();
+  });
+
+  function navigate(route, push = true) {
+    state.route = route;
+    if (push) {
+      try { history.pushState({ route }, '', '#' + route); } catch (_) {}
+    }
+    render();
+  }
+
+  window.addEventListener('popstate', e => {
+    const r = (e.state && e.state.route) || (location.hash ? location.hash.slice(1) : 'home');
+    if (r && r !== state.route) {
+      state.route = r;
+      render();
+    }
+  });
+
+  /* ========================================================================
+     6. SVG SIMULATED CITY MAP ENGINE
+     ======================================================================== */
+  const simDrivers = Array.from({ length: 7 }, (_, i) => ({
+    x: 45 + (i * 48) % 300,
+    y: 120 + (i * 73) % 340,
+    dx: (i % 2 === 0 ? 1 : -1) * (2.5 + (i % 3)),
+    dy: (i % 3 === 0 ? 1 : -1) * (2 + (i % 2))
+  }));
+
+  function renderMap() {
+    const svg = $('#city-svg');
+    const cityObj = CITIES[state.user.city] || CITIES.Casablanca;
+    const p = state.pickup;
+    const d = state.dest;
+
+    // Curve control point for organic city route
+    let routePath = '';
+    if (d) {
+      const mx = (p.x + d.x) / 2 + (d.y - p.y) * 0.14;
+      const my = (p.y + d.y) / 2 - (d.x - p.x) * 0.14;
+      routePath = `M${p.x},${p.y} Q${mx.toFixed(1)},${my.toFixed(1)} ${d.x},${d.y}`;
+    }
+
+    // Live car position interpolation
+    let carX = p.x, carY = p.y;
+    if (state.tripStage === 'approaching') {
+      const startX = p.x + 70, startY = p.y - 85;
+      carX = startX + (p.x - startX) * state.tripProgress;
+      carY = startY + (p.y - startY) * state.tripProgress;
+    } else if (state.tripStage === 'arrived_pickup') {
+      carX = p.x; carY = p.y;
+    } else if ((state.tripStage === 'en_route' || state.tripStage === 'completed') && d) {
+      const tVal = state.tripProgress;
+      const mx = (p.x + d.x) / 2 + (d.y - p.y) * 0.14;
+      const my = (p.y + d.y) / 2 - (d.x - p.x) * 0.14;
+      carX = (1 - tVal) ** 2 * p.x + 2 * (1 - tVal) * tVal * mx + tVal ** 2 * d.x;
+      carY = (1 - tVal) ** 2 * p.y + 2 * (1 - tVal) * tVal * my + tVal ** 2 * d.y;
+    }
+
+    const nightOverlay = state.nightAtmosphere && state.theme === 'dark'
+      ? `<rect width="390" height="620" fill="rgba(6, 10, 18, 0.24)" pointer-events="none"/>` : '';
+
+    svg.innerHTML = `
+      <rect width="390" height="620" fill="var(--map-bg)"/>
+      ${cityObj.waterPath ? `<path d="${cityObj.waterPath}" fill="var(--map-water)"/>` : ''}
+      <!-- Parks & City Blocks -->
+      <rect x="28" y="108" width="84" height="68" rx="14" fill="var(--map-block)"/>
+      <rect x="132" y="102" width="110" height="72" rx="14" fill="var(--map-block)"/>
+      <rect x="262" y="105" width="96" height="66" rx="14" fill="var(--map-block)"/>
+      <rect x="34" y="198" width="90" height="92" rx="16" fill="var(--map-park)"/>
+      <rect x="144" y="200" width="98" height="82" rx="14" fill="var(--map-block)"/>
+      <rect x="264" y="196" width="94" height="90" rx="14" fill="var(--map-block)"/>
+      <rect x="26" y="314" width="102" height="95" rx="14" fill="var(--map-block)"/>
+      <rect x="148" y="310" width="112" height="98" rx="16" fill="var(--map-block)"/>
+      <rect x="278" y="308" width="86" height="96" rx="16" fill="var(--map-park)"/>
+      <rect x="44" y="430" width="130" height="86" rx="16" fill="var(--map-block)"/>
+      <rect x="196" y="428" width="146" height="88" rx="16" fill="var(--map-block)"/>
+
+      <!-- Secondary Grid Streets -->
+      <g stroke="var(--map-road-sec)" stroke-width="5" fill="none" stroke-linecap="round">
+        <path d="M0,186 L390,186"/>
+        <path d="M0,300 L390,300"/>
+        <path d="M0,418 L390,418"/>
+        <path d="M134,70 L134,580"/>
+        <path d="M254,70 L254,580"/>
+      </g>
+
+      <!-- Major Avenues + Roundabout -->
+      <g stroke="var(--map-road-main)" stroke-width="10" fill="none" stroke-linecap="round">
+        <path d="M0,96 Q190,110 390,94"/>
+        <path d="M18,540 Q195,295 360,82"/>
+        <path d="M22,235 Q195,250 385,220"/>
+        <circle cx="195" cy="295" r="22" fill="var(--map-bg)"/>
+      </g>
+
+      <!-- Subtle Animated Traffic Flow -->
+      <g stroke="var(--lime)" stroke-opacity="0.24" stroke-width="2" fill="none" class="street-pulse">
+        <path d="M18,540 Q195,295 360,82"/>
+        <path d="M22,235 Q195,250 385,220"/>
+      </g>
+
+      <!-- City Watermark Label -->
+      <text x="24" y="510" fill="var(--map-label)" font-size="11" font-weight="700" letter-spacing="2">${esc(locName(cityObj).toUpperCase())}</text>
+
+      ${nightOverlay}
+
+      <!-- Radar Wave when Searching for Drivers -->
+      ${state.searchingDrivers ? `
+        <circle cx="${p.x}" cy="${p.y}" r="42" fill="none" stroke="var(--lime)" stroke-width="2" class="radar-ring"/>
+        <circle cx="${p.x}" cy="${p.y}" r="42" fill="none" stroke="var(--lime)" stroke-width="2" class="radar-ring r2"/>
+        <circle cx="${p.x}" cy="${p.y}" r="42" fill="none" stroke="var(--lime)" stroke-width="1.5" class="radar-ring r3"/>
+      ` : ''}
+
+      <!-- Route Line -->
+      ${routePath ? `
+        <path d="${routePath}" fill="none" stroke="#0E0E0E" stroke-width="9" stroke-linecap="round" stroke-opacity="0.55"/>
+        <path d="${routePath}" fill="none" stroke="var(--lime)" stroke-width="4.5" stroke-linecap="round" class="${state.route === 'route' || state.route === 'negotiate' ? 'route-draw' : ''}"/>
+      ` : ''}
+
+      <!-- Nearby Moving Drivers (when idle / searching) -->
+      ${state.tripStage === 'idle' ? simDrivers.map(dr => `
+        <g transform="translate(${dr.x.toFixed(1)}, ${dr.y.toFixed(1)})">
+          <rect x="-8" y="-5" width="16" height="10" rx="3.5" fill="var(--bg-surface)" stroke="var(--lime)" stroke-width="1.6"/>
+          <circle cx="0" cy="0" r="2" fill="var(--lime)"/>
+        </g>
+      `).join('') : ''}
+
+      <!-- Destination Pin -->
+      ${d ? `
+        <g transform="translate(${d.x}, ${d.y})">
+          <circle cx="0" cy="0" r="14" fill="var(--lime-soft)"/>
+          <path d="M0,-20 C8,-20 13,-14 13,-7 C13,2 0,14 0,14 C0,14 -13,2 -13,-7 C-13,-14 -8,-20 0,-20 Z" fill="#FFFFFF" stroke="#0E0E0E" stroke-width="2.5"/>
+          <circle cx="0" cy="-7" r="4" fill="#0E0E0E"/>
+        </g>
+      ` : ''}
+
+      <!-- Pulsing User Pickup Location -->
+      <g transform="translate(${p.x}, ${p.y})">
+        <circle cx="0" cy="0" r="12" fill="var(--lime)" fill-opacity="0.28" class="user-pulse-ring"/>
+        <circle cx="0" cy="0" r="8" fill="var(--lime)" stroke="var(--bg-base)" stroke-width="3"/>
+      </g>
+
+      <!-- Active Trip Moving Car -->
+      ${state.tripStage !== 'idle' && state.tripStage !== 'completed' ? `
+        <g transform="translate(${carX.toFixed(1)}, ${carY.toFixed(1)})">
+          <circle cx="0" cy="0" r="18" fill="var(--lime)" fill-opacity="0.24"/>
+          <rect x="-12" y="-8" width="24" height="16" rx="6" fill="var(--lime)" stroke="#0E0E0E" stroke-width="2.2"/>
+          <circle cx="4" cy="0" r="2.5" fill="#0E0E0E"/>
+        </g>
+      ` : ''}
+    `;
+  }
+
+  // Click on map to pick destination when in map-pick mode
+  $('#city-svg').addEventListener('click', e => {
+    if (!state.mapPickMode) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = Math.round(((e.clientX - rect.left) / rect.width) * 390);
+    const y = Math.round(((e.clientY - rect.top) / rect.height) * 620);
+    const dist = Math.max(1.8, +(Math.hypot(x - state.pickup.x, y - state.pickup.y) / 42).toFixed(1));
+    state.mapPickMode = false;
+    $('#map-pick-banner').style.display = 'none';
+    selectDestination({
+      id: 'map-pt',
+      city: state.user.city,
+      fr: 'Point sélectionné sur la carte',
+      ar: 'نقطة مختارة على الخريطة',
+      x: Math.min(355, Math.max(35, x)),
+      y: Math.min(480, Math.max(95, y)),
+      kmBase: dist
+    });
+  });
+
+  $('#map-pick-cancel').onclick = () => {
+    state.mapPickMode = false;
+    $('#map-pick-banner').style.display = 'none';
+    navigate('search');
+  };
+
+  // Animate nearby cars smoothly on home screen
+  setInterval(() => {
+    if (state.tripStage !== 'idle' || prefersReducedMotion()) return;
+    simDrivers.forEach(dr => {
+      dr.x += dr.dx;
+      dr.y += dr.dy;
+      if (dr.x < 30 || dr.x > 360) dr.dx *= -1;
+      if (dr.y < 100 || dr.y > 460) dr.dy *= -1;
+    });
+    if ($('#city-svg')) renderMap();
+  }, 900);
+
+  /* ========================================================================
+     7. AVATAR SVG GENERATOR (NO EXTERNAL IMAGES)
+     ======================================================================== */
+  function driverAvatarSVG(d, size = 48) {
+    return `
+      <svg width="${size}" height="${size}" viewBox="0 0 64 64" style="border-radius:50%;flex-shrink:0;background:var(--bg-surface);border:2px solid var(--lime)" aria-hidden="true">
+        <rect width="64" height="64" fill="#262A22"/>
+        <path d="M12 64C12 49 20 44 32 44C44 44 52 49 52 64Z" fill="${d.shirt}"/>
+        ${d.hijab
+          ? `<path d="M17 30C17 17 24 12 32 12C40 12 47 17 47 30V45H17V30Z" fill="#2A3E36"/>`
+          : `<path d="M20 27C20 17 25 13 32 13C39 13 44 17 44 27V31H20V27Z" fill="${d.hair}"/>`}
+        <circle cx="32" cy="29" r="11" fill="${d.skin}"/>
+        <circle cx="28" cy="28" r="1.4" fill="#1A1A1A"/>
+        <circle cx="36" cy="28" r="1.4" fill="#1A1A1A"/>
+        <path d="M28.5 33.5C30 35 34 35 35.5 33.5" stroke="#5A3324" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+      </svg>
+    `;
+  }
+
+  /* ========================================================================
+     8. PRICING & DESTINATION LOGIC
+     ======================================================================== */
+  function computeFairRange(place, tierIdx = state.tierIdx) {
+    const dist = place ? place.kmBase : 4.5;
+    const mult = TIERS[tierIdx].mult;
+    const mid = Math.max(10, Math.round((8 + dist * 3.5) * mult));
+    return [Math.max(8, Math.round(mid * 0.86)), Math.round(mid * 1.16), mid];
+  }
+
+  function selectDestination(place) {
+    state.dest = place;
+    const [lo, hi, mid] = computeFairRange(place, state.tierIdx);
+    state.fairRange = [lo, hi];
+    state.proposedPrice = mid;
+    navigate('route');
+  }
+
+  /* ========================================================================
+     9. RENDERERS FOR EVERY SCREEN & STATE
+     ======================================================================== */
+  function renderNav() {
+    const nav = $('#bottom-nav');
+    const hideNavRoutes = ['onboarding', 'auth', 'profile-setup', 'search', 'route', 'negotiate', 'live', 'arrival'];
+    if (hideNavRoutes.includes(state.route)) {
+      nav.classList.add('hidden');
+      return;
+    }
+    nav.classList.remove('hidden');
+    const items = [
+      { id: 'home', label: t('nav_home'), icon: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
+      { id: 'history', label: t('nav_history'), icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
+      { id: 'safety', label: t('nav_safety'), icon: '<path d="M12 3l8 3.5v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6.5L12 3z"/>' },
+      { id: 'rewards', label: t('nav_rewards'), icon: '<path d="M12 3l2.6 5.4 6 .9-4.3 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.4 9.3l6-.9z"/>' },
+      { id: 'settings', label: t('nav_profile'), icon: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>' }
+    ];
+    nav.innerHTML = items.map(it => `
+      <button class="nav-item ${state.route === it.id ? 'active' : ''}" data-nav="${it.id}" aria-label="${esc(it.label)}" aria-current="${state.route === it.id ? 'page' : 'false'}">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${it.icon}</svg>
+        <span>${esc(it.label)}</span>
+      </button>
+    `).join('');
+    nav.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => {
+      buzz(8);
+      navigate(b.dataset.nav);
+    });
+  }
+
+  function renderHUD() {
+    const hud = $('#map-hud');
+    const hideHud = ['onboarding', 'auth', 'profile-setup', 'history', 'safety', 'rewards', 'settings', 'help', 'arrival'].includes(state.route);
+    hud.style.display = hideHud ? 'none' : 'flex';
+
+    const shieldBtn = $('#hud-shield');
+    const shieldLbl = $('#hud-shield-label');
+    if (state.tripShared) {
+      shieldBtn.classList.add('shared');
+      shieldLbl.textContent = `${t('shield_shared')} · ${state.contacts.length}`;
+    } else {
+      shieldBtn.classList.remove('shared');
+      shieldLbl.textContent = `${t('shield_active')} · ${state.contacts.length}`;
+    }
+    shieldBtn.onclick = () => { buzz(10); navigate('safety'); };
+
+    $('#hud-night').textContent = state.nightAtmosphere ? '🌙' : '☀️';
+    $('#hud-night').onclick = () => {
+      state.nightAtmosphere = !state.nightAtmosphere;
+      applyThemeAndLang();
+      renderMap();
+      if (state.route === 'home') renderHomeSheet();
+      showToast(state.nightAtmosphere ? 'Mode nuit activé' : 'Mode jour activé');
+    };
+    $('#hud-locate').onclick = () => {
+      buzz(8);
+      renderMap();
+      showToast(`${locName(CITIES[state.user.city])} · Position actualisée`);
+    };
+    const sosFab = $('#hud-sos');
+    sosFab.style.display = state.route === 'live' ? 'grid' : 'none';
+    sosFab.onclick = () => openSOSModal();
+  }
+
+  /* ---- 1. ONBOARDING ---- */
+  function renderOnboarding() {
+    const pg = $('#page-layer');
+    pg.className = 'screen-layer full-cover';
+    const slides = [
+      {
+        title: t('ob1_title'), desc: t('ob1_desc'),
+        art: `<svg width="210" height="170" viewBox="0 0 210 170" fill="none">
+          <circle cx="105" cy="85" r="72" fill="var(--lime-soft)"/>
+          <rect x="42" y="50" width="126" height="72" rx="20" fill="var(--bg-surface)" stroke="var(--lime)" stroke-width="2.5"/>
+          <text x="105" y="94" text-anchor="middle" fill="var(--lime-text)" font-size="28" font-weight="800">25 ${t('currency')}</text>
+          <circle cx="58" cy="52" r="14" fill="var(--lime)"/><path d="M53 52l3.5 3.5 6.5-6.5" stroke="#0E0E0E" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        title: t('ob2_title'), desc: t('ob2_desc'),
+        art: `<svg width="210" height="170" viewBox="0 0 210 170" fill="none">
+          <circle cx="105" cy="85" r="72" fill="var(--success-soft)"/>
+          <path d="M105 26L155 46V84C155 117 134 140 105 150C76 140 55 117 55 84V46L105 26Z" fill="var(--bg-surface)" stroke="var(--success)" stroke-width="3"/>
+          <path d="M88 87L100 99L124 73" stroke="var(--lime)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`
+      },
+      {
+        title: t('ob3_title'), desc: t('ob3_desc'),
+        art: `<svg width="210" height="170" viewBox="0 0 210 170" fill="none">
+          <circle cx="105" cy="85" r="72" fill="var(--danger-soft)"/>
+          <circle cx="105" cy="85" r="46" fill="var(--bg-surface)" stroke="var(--danger)" stroke-width="3"/>
+          <text x="105" y="95" text-anchor="middle" fill="var(--danger)" font-size="24" font-weight="800">SOS</text>
+          <circle cx="145" cy="48" r="14" fill="var(--success)"/><path d="M139 48l4 4 7-7" stroke="#0E0E0E" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>`
+      }
+    ];
+    const s = slides[state.obStep];
+    pg.innerHTML = `
+      <div class="col" style="height:100%;justify-content:space-between">
+        <div class="row-between">
+          <div class="row" style="gap:8px">
+            <svg width="28" height="28" viewBox="0 0 120 120" fill="none"><rect width="120" height="120" rx="30" fill="var(--bg-elevated)"/><path d="M60 20L92 33V58C92 79 78 96 60 103C42 96 28 79 28 58V33L60 20Z" fill="var(--bg-base)" stroke="var(--lime)" stroke-width="5"/><path d="M48 66L60 43L72 66H64V79H56V66H48Z" fill="var(--lime)"/></svg>
+            <strong style="font-size:1.05rem">inDrive <span style="color:var(--lime-text)">Next</span></strong>
+          </div>
+          <div class="row" style="gap:6px">
+            <button class="chip" id="ob-lang" style="min-height:40px;padding:4px 12px">${state.lang === 'fr' ? 'العربية' : 'Français'}</button>
+            <button class="caption" id="ob-skip" style="min-height:40px;padding:0 10px;font-weight:700">${t('skip')}</button>
+          </div>
+        </div>
+
+        <div style="text-align:center;padding:10px 4px">
+          <div style="margin-bottom:18px">${s.art}</div>
+          <div class="row" style="justify-content:center;gap:6px;margin-bottom:18px">
+            ${[0, 1, 2].map(i => `<span style="height:5px;border-radius:5px;transition:width .25s;width:${i === state.obStep ? 30 : 12}px;background:${i === state.obStep ? 'var(--lime)' : 'var(--bg-elevated)'}"></span>`).join('')}
+          </div>
+          <h1 class="h1" style="margin-bottom:10px">${esc(s.title)}</h1>
+          <p class="body-sm">${esc(s.desc)}</p>
+        </div>
+
+        <div class="col">
+          <button class="btn btn-primary" id="ob-next">${state.obStep < 2 ? t('next') : t('start_now')}</button>
+        </div>
+      </div>
+    `;
+    $('#ob-lang').onclick = () => { state.lang = state.lang === 'fr' ? 'ar' : 'fr'; applyThemeAndLang(); render(); };
+    $('#ob-skip').onclick = () => { lsSet('seenIntro', true); navigate('auth'); };
+    $('#ob-next').onclick = () => {
+      buzz(10);
+      if (state.obStep < 2) { state.obStep++; renderOnboarding(); }
+      else { lsSet('seenIntro', true); navigate('auth'); }
+    };
+    let touchX = null;
+    pg.ontouchstart = e => { touchX = e.touches[0].clientX; };
+    pg.ontouchend = e => {
+      if (touchX === null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      const isRtl = state.lang === 'ar';
+      if ((isRtl ? dx > 45 : dx < -45) && state.obStep < 2) { state.obStep++; renderOnboarding(); }
+      else if ((isRtl ? dx < -45 : dx > 45) && state.obStep > 0) { state.obStep--; renderOnboarding(); }
+      touchX = null;
+    };
+  }
+
+  /* ---- 2. PHONE LOGIN + SIMULATED OTP ---- */
+  function renderAuth(step = 'phone') {
+    const pg = $('#page-layer');
+    pg.className = 'screen-layer full-cover';
+    if (step === 'phone') {
+      pg.innerHTML = `
+        <div class="col" style="height:100%;justify-content:space-between">
+          <div class="col" style="gap:14px">
+            <button class="chip" id="auth-back" style="width:fit-content;min-height:44px">← ${t('skip')}</button>
+            <h1 class="h1">${t('auth_title')}</h1>
+            <p class="body-sm">${t('auth_sub')}</p>
+            <label class="caption" for="phone-inp" style="margin-top:8px">${t('auth_phone_label')}</label>
+            <div class="row" style="direction:ltr">
+              <div class="card-elevated" style="padding:12px 14px;font-weight:700;border-radius:16px">🇲🇦 +212</div>
+              <input class="input-box t-num flex-1" id="phone-inp" type="tel" inputmode="numeric" placeholder="6 61 42 89 10" value="${esc(state.user.phone.replace('+212 ', ''))}">
+            </div>
+            <button class="chip" id="fill-demo" style="width:fit-content">⚡ ${t('auth_demo_fill')}</button>
+          </div>
+          <div class="col">
+            <button class="btn btn-primary" id="send-otp">${t('auth_btn')}</button>
+          </div>
+        </div>
+      `;
+      $('#auth-back').onclick = () => navigate('home');
+      $('#fill-demo').onclick = () => { $('#phone-inp').value = '6 61 42 89 10'; buzz(8); };
+      $('#send-otp').onclick = () => {
+        const val = $('#phone-inp').value.trim() || '6 61 42 89 10';
+        state.user.phone = '+212 ' + val;
+        lsSet('user', state.user);
+        buzz(12);
+        renderAuth('otp');
+      };
+    } else {
+      pg.innerHTML = `
+        <div class="col" style="height:100%;justify-content:space-between">
+          <div class="col" style="gap:10px">
+            <button class="chip" id="otp-back" style="width:fit-content;min-height:44px">←</button>
+            <h1 class="h1">${t('otp_title')}</h1>
+            <p class="body-sm">${t('otp_sub')} <strong class="t-num" dir="ltr">${esc(state.user.phone)}</strong></p>
+            <div class="badge badge-lime" style="width:fit-content">${t('otp_hint')}</div>
+            <div class="otp-row">
+              ${[0, 1, 2, 3].map(i => `<input class="otp-box t-num" maxlength="1" inputmode="numeric" data-otp="${i}" aria-label="Digit ${i + 1}" value="${['2','0','2','5'][i]}">`).join('')}
+            </div>
+            <p class="caption" id="otp-err" style="color:var(--danger);text-align:center;display:none">${t('otp_err')}</p>
+            <button class="caption" id="otp-resend" style="text-decoration:underline;min-height:44px">${t('otp_resend')}</button>
+          </div>
+          <button class="btn btn-primary" id="verify-otp">${t('otp_verify')}</button>
+        </div>
+      `;
+      const boxes = [...pg.querySelectorAll('[data-otp]')];
+      boxes.forEach((b, i) => {
+        b.oninput = () => { if (b.value && boxes[i + 1]) boxes[i + 1].focus(); };
+        b.onkeydown = e => { if (e.key === 'Backspace' && !b.value && boxes[i - 1]) boxes[i - 1].focus(); };
+      });
+      $('#otp-back').onclick = () => renderAuth('phone');
+      $('#otp-resend').onclick = () => showToast(t('otp_hint'));
+      $('#verify-otp').onclick = () => {
+        const code = boxes.map(b => b.value).join('');
+        if (code === '2025' || code.length === 4) {
+          buzz([15, 30, 15]);
+          navigate('profile-setup');
+        } else {
+          $('#otp-err').style.display = 'block';
+        }
+      };
+    }
+  }
+
+  /* ---- 3. QUICK PROFILE SETUP + TRUSTED CONTACTS ---- */
+  function renderProfileSetup() {
+    const pg = $('#page-layer');
+    pg.className = 'screen-layer full-cover';
+    pg.innerHTML = `
+      <div class="col" style="gap:14px">
+        <h1 class="h1">${t('setup_title')}</h1>
+        <p class="body-sm">${t('setup_sub')}</p>
+
+        <div class="col" style="gap:6px">
+          <label class="caption" for="setup-name">${t('setup_name')}</label>
+          <input class="input-box" id="setup-name" value="${esc(state.user.name)}" maxlength="24">
+        </div>
+
+        <div class="col" style="gap:6px">
+          <label class="caption">${t('setup_city')}</label>
+          <div class="chip-scroll">
+            ${Object.keys(CITIES).map(c => `<button class="chip ${state.user.city === c ? 'active' : ''}" data-city="${c}">${esc(locName(CITIES[c]))}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="card col" style="gap:10px">
+          <div class="row-between">
+            <strong class="h3">${t('setup_contacts')} (${state.contacts.length}/5)</strong>
+            <span class="badge badge-success">✓ Bouclier</span>
+          </div>
+          ${state.contacts.map((ct, idx) => `
+            <div class="row-between card-elevated" style="padding:10px 12px;border-radius:14px">
+              <div><strong>${esc(ct.name)}</strong><div class="caption t-num" dir="ltr">${esc(ct.phone)}</div></div>
+              <button class="chip" data-del-ct="${idx}" style="min-height:40px;padding:4px 10px" aria-label="Supprimer">✕</button>
+            </div>
+          `).join('')}
+          ${state.contacts.length < 5 ? `
+            <form class="row" id="setup-ct-form">
+              <input class="input-box flex-1" id="ct-name" placeholder="${t('name_placeholder')}" maxlength="20">
+              <button class="btn btn-secondary" style="width:auto;padding:0 16px" type="submit">${t('setup_add_contact')}</button>
+            </form>
+          ` : ''}
+        </div>
+
+        <button class="btn btn-primary" id="setup-done" style="margin-top:6px">${t('setup_finish')}</button>
+      </div>
+    `;
+    pg.querySelectorAll('[data-city]').forEach(b => b.onclick = () => {
+      state.user.city = b.dataset.city;
+      lsSet('user', state.user);
+      renderProfileSetup();
+    });
+    pg.querySelectorAll('[data-del-ct]').forEach(b => b.onclick = () => {
+      state.contacts.splice(+b.dataset.delCt, 1);
+      lsSet('contacts', state.contacts);
+      renderProfileSetup();
+    });
+    const form = $('#setup-ct-form');
+    if (form) form.onsubmit = e => {
+      e.preventDefault();
+      const name = $('#ct-name').value.trim();
+      if (!name) return;
+      state.contacts.push({ id: 'ct' + Date.now(), name, phone: '+212 6 6' + Math.floor(1000000 + Math.random() * 8999999), autoShare: true });
+      lsSet('contacts', state.contacts);
+      renderProfileSetup();
+    };
+    $('#setup-done').onclick = () => {
+      state.user.name = $('#setup-name').value.trim() || 'Salma';
+      lsSet('user', state.user);
+      buzz([15, 25]);
+      showToast('Bouclier activé ✓');
+      navigate('home');
+    };
+  }
+
+  /* ---- 4. HOME SHEET ---- */
+  function renderHomeSheet() {
+    const sheet = $('#bottom-sheet');
+    const sc = $('#sheet-content');
+    sheet.className = 'sheet-wrap';
+    $('#page-layer').classList.add('hidden');
+
+    const recent = state.history.slice(0, 2);
+    sc.innerHTML = `
+      <div class="col" style="gap:12px">
+        <div class="row-between">
+          <div>
+            <h1 class="h2">${t('home_greeting')}, ${esc(state.user.name)} 👋</h1>
+            <p class="caption">${state.nightAtmosphere ? t('home_night_note') : `7 ${t('home_drivers_near')}`}</p>
+          </div>
+          <span class="badge badge-lime t-num">★ ${state.user.points} pts</span>
+        </div>
+
+        <button class="search-trigger" id="home-search-btn">
+          <span style="width:12px;height:12px;border-radius:4px;background:var(--lime);transform:rotate(45deg);flex-shrink:0"></span>
+          <span style="font-size:1.02rem;font-weight:700;flex:1">${t('home_where')}</span>
+          <span class="badge badge-success">🛡️</span>
+        </button>
+
+        <div class="chip-scroll">
+          ${['home', 'fac', 'gare'].map(k => {
+            const p = state.savedPlaces[k];
+            const icon = k === 'home' ? '🏠' : k === 'fac' ? '🎓' : '🚉';
+            return `<button class="chip" data-saved="${k}">${icon} <span>${t('place_' + k)}</span></button>`;
+          }).join('')}
+        </div>
+
+        <div class="col" style="gap:8px">
+          <span class="caption" style="font-weight:700;text-transform:uppercase;letter-spacing:0.06em">${t('recent_trips')}</span>
+          ${recent.map(h => {
+            const destTitle = state.lang === 'ar' ? h.toAr : h.toFr;
+            return `
+              <button class="card-elevated row-between" data-recent="${h.placeId}" style="width:100%;text-align:start;min-height:56px">
+                <div class="row" style="gap:10px;min-width:0">
+                  <span style="width:36px;height:36px;border-radius:12px;background:var(--bg-surface);display:grid;place-items:center;flex-shrink:0">↺</span>
+                  <div style="min-width:0">
+                    <div style="font-weight:700;font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(destTitle)}</div>
+                    <div class="caption">${esc(locName(CITIES[state.user.city]))}</div>
+                  </div>
+                </div>
+                <strong class="t-num" style="color:var(--lime-text)">${h.price} ${t('currency')}</strong>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+    $('#home-search-btn').onclick = () => { buzz(8); navigate('search'); };
+    sc.querySelectorAll('[data-saved]').forEach(b => b.onclick = () => {
+      const sp = state.savedPlaces[b.dataset.saved];
+      buzz(8);
+      selectDestination({ id: sp.key, city: state.user.city, fr: sp.fr, ar: sp.ar, x: sp.x, y: sp.y, kmBase: sp.km });
+    });
+    sc.querySelectorAll('[data-recent]').forEach(b => b.onclick = () => {
+      const pl = PLACES.find(x => x.id === b.dataset.recent) || PLACES[0];
+      buzz(8);
+      selectDestination(pl);
+    });
+  }
+
+  /* ---- 5. DESTINATION SEARCH ---- */
+  function renderSearch() {
+    const pg = $('#page-layer');
+    pg.className = 'screen-layer full-cover';
+    $('#bottom-sheet').classList.add('hidden');
+
+    const cityPlaces = PLACES.filter(p => p.city === state.user.city);
+    const listPool = cityPlaces.length ? cityPlaces : PLACES;
+
+    pg.innerHTML = `
+      <div class="col" style="gap:12px">
+        <div class="row-between">
+          <button class="chip" id="srch-back" style="min-height:44px">←</button>
+          <h1 class="h2">${t('search_title')}</h1>
+          <span style="width:44px"></span>
+        </div>
+
+        <div class="card col" style="gap:8px">
+          <div class="row" style="gap:10px">
+            <span style="width:10px;height:10px;border-radius:50%;background:var(--lime);flex-shrink:0"></span>
+            <div class="flex-1">
+              <div class="caption">${t('pickup_label')}</div>
+              <strong style="font-size:0.9rem">${esc(locName(state.pickup))}</strong>
+            </div>
+          </div>
+          <div style="height:1px;background:var(--border-subtle)"></div>
+          <input class="input-box" id="srch-q" placeholder="${t('home_where')}" value="${esc(state.searchQuery)}" autocomplete="off" aria-label="${t('dest_label')}">
+        </div>
+
+        <div class="chip-scroll">
+          ${['all', 'fac', 'gare', 'spot'].map(c => `<button class="chip ${state.searchCat === c ? 'active' : ''}" data-cat="${c}">${t('cat_' + c)}</button>`).join('')}
+        </div>
+
+        <button class="card-elevated row" id="srch-map-pick" style="width:100%;text-align:start;min-height:54px">
+          <span style="width:38px;height:38px;border-radius:12px;background:var(--lime-soft);color:var(--lime-text);display:grid;place-items:center">📍</span>
+          <div class="flex-1">
+            <strong>${t('pick_on_map')}</strong>
+            <div class="caption">${t('pick_on_map_sub')}</div>
+          </div>
+        </button>
+
+        <div class="col" id="srch-results" style="gap:8px"></div>
+      </div>
+    `;
+
+    const drawResults = () => {
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = listPool.filter(p =>
+        (state.searchCat === 'all' || p.cat === state.searchCat) &&
+        (!q || (p.fr + ' ' + p.ar).toLowerCase().includes(q))
+      );
+      $('#srch-results').innerHTML = filtered.map(p => `
+        <button class="card row-between" data-pick-place="${p.id}" style="width:100%;text-align:start;min-height:58px">
+          <div class="row" style="gap:10px;min-width:0">
+            <span style="width:36px;height:36px;border-radius:12px;background:var(--bg-elevated);display:grid;place-items:center;flex-shrink:0">
+              ${p.cat === 'fac' ? '🎓' : p.cat === 'gare' ? '🚉' : '📍'}
+            </span>
+            <div style="min-width:0">
+              <div style="font-weight:700;font-size:0.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(locName(p))}</div>
+              <div class="caption t-num">${p.kmBase.toFixed(1)} ${t('km')}</div>
+            </div>
+          </div>
+          <span class="caption" style="font-weight:700">→</span>
+        </button>
+      `).join('') || `<div class="card body-sm" style="text-align:center">Aucun lieu trouvé.</div>`;
+
+      pg.querySelectorAll('[data-pick-place]').forEach(b => b.onclick = () => {
+        const pl = PLACES.find(x => x.id === b.dataset.pickPlace);
+        buzz(8);
+        selectDestination(pl);
+      });
+    };
+
+    $('#srch-back').onclick = () => navigate('home');
+    $('#srch-q').oninput = e => { state.searchQuery = e.target.value; drawResults(); };
+    pg.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { state.searchCat = b.dataset.cat; renderSearch(); });
+    $('#srch-map-pick').onclick = () => {
+      state.mapPickMode = true;
+      $('#page-layer').classList.add('hidden');
+      $('#bottom-sheet').classList.add('hidden');
+      $('#map-pick-text').textContent = t('pick_on_map_sub');
+      $('#map-pick-banner').style.display = 'flex';
+    };
+    drawResults();
+    setTimeout(() => $('#srch-q') && $('#srch-q').focus(), 60);
+  }
+
+  /* ---- 6. ROUTE PREVIEW (WITH SKELETON TRANSITION) ---- */
+  function renderRoutePreview(withSkeleton = true) {
+    if (!state.dest) state.dest = PLACES[0];
+    const sheet = $('#bottom-sheet');
+    const sc = $('#sheet-content');
+    sheet.className = 'sheet-wrap full-navless';
+    $('#page-layer').classList.add('hidden');
+
+    if (withSkeleton) {
+      sc.innerHTML = `
+        <div class="col" style="gap:12px">
+          <div class="skeleton" style="height:24px;width:60%"></div>
+          <div class="skeleton" style="height:54px;width:100%"></div>
+          <div class="skeleton" style="height:48px;width:100%"></div>
+        </div>
+      `;
+      addTimeout(() => { if (state.route === 'route') renderRoutePreview(false); }, 360);
+      return;
+    }
+
+    const d = state.dest;
+    const [lo, hi, mid] = computeFairRange(d, state.tierIdx);
+    state.fairRange = [lo, hi];
+    state.proposedPrice = mid;
+    const mins = Math.max(6, Math.round(d.kmBase * 2.7));
+
+    sc.innerHTML = `
+      <div class="col" style="gap:12px">
+        <div class="row-between">
+          <div>
+            <div class="caption">${t('route_title')}</div>
+            <h2 class="h2">${esc(locName(d))}</h2>
+          </div>
+          <button class="chip" id="rt-back" style="min-height:42px;padding:0 12px">✕</button>
+        </div>
+
+        <div class="row card-elevated" style="justify-content:space-around;text-align:center">
+          <div><div class="caption">${t('dist_lbl')}</div><strong class="h3 t-num">${d.kmBase.toFixed(1)} ${t('km')}</strong></div>
+          <div style="width:1px;height:28px;background:var(--border-subtle)"></div>
+          <div><div class="caption">${t('dur_lbl')}</div><strong class="h3 t-num">~${mins} ${t('min')}</strong></div>
+          <div style="width:1px;height:28px;background:var(--border-subtle)"></div>
+          <div><div class="caption">${t('route_fair')}</div><strong class="h3 t-num" style="color:var(--lime-text)">${lo}–${hi} ${t('currency')}</strong></div>
+        </div>
+
+        <div class="chip-scroll">
+          ${TIERS.map((trItem, idx) => {
+            const [, , tMid] = computeFairRange(d, idx);
+            return `
+              <button class="chip ${state.tierIdx === idx ? 'active' : ''}" data-tier="${idx}" style="flex-direction:column;align-items:flex-start;gap:2px;min-width:96px;padding:10px 12px">
+                <span style="font-size:1.15rem">${trItem.icon}</span>
+                <strong>${esc(locName(trItem))}</strong>
+                <span class="caption t-num">~${tMid} ${t('currency')}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <button class="btn btn-primary" id="rt-go">${t('route_cta')} · ${mid} ${t('currency')}</button>
+      </div>
+    `;
+    $('#rt-back').onclick = () => navigate('home');
+    sc.querySelectorAll('[data-tier]').forEach(b => b.onclick = () => {
+      state.tierIdx = +b.dataset.tier;
+      buzz(8);
+      renderRoutePreview(false);
+    });
+    $('#rt-go').onclick = () => { buzz(12); navigate('negotiate'); };
+  }
+
+  /* ---- 7. THE SIGNATURE: PRICE NEGOTIATION + LIVE OFFERS + COUNTER ---- */
+  function renderNegotiate() {
+    if (!state.dest) state.dest = PLACES[0];
+    const sheet = $('#bottom-sheet');
+    const sc = $('#sheet-content');
+    sheet.className = 'sheet-wrap full-navless';
+    $('#page-layer').classList.add('hidden');
+
+    const [lo, hi, mid] = computeFairRange(state.dest, state.tierIdx);
+    const minP = Math.max(8, Math.round(mid * 0.6));
+    const maxP = Math.round(mid * 1.65);
+
+    if (!state.searchingDrivers && state.offers.length === 0) {
+      const ratio = state.proposedPrice / mid;
+      const pct = Math.round(Math.min(96, Math.max(12, (ratio - 0.62) * 145)));
+      const chanceColor = pct < 38 ? 'var(--danger)' : pct < 68 ? 'var(--warning)' : 'var(--success)';
+      const chanceTxt = pct < 38 ? t('chance_low') : pct < 68 ? t('chance_mid') : t('chance_high');
+      const fillPct = ((state.proposedPrice - minP) / Math.max(1, maxP - minP)) * 100;
+
+      sc.innerHTML = `
+        <div class="col" style="gap:10px">
+          <div class="row-between">
+            <div>
+              <span class="caption">${t('nego_title')} · ${esc(locName(TIERS[state.tierIdx]))}</span>
+              <h2 class="h3">${esc(locName(state.dest))}</h2>
+            </div>
+            <button class="chip" id="ng-back" style="min-height:40px;padding:0 12px">←</button>
+          </div>
+
+          <div class="price-stepper">
+            <button class="step-btn" id="p-minus" aria-label="-1">−</button>
+            <div class="price-readout">
+              <div class="caption">${t('nego_your_price')}</div>
+              <div><span class="val t-num" id="p-val">${state.proposedPrice}</span> <span class="unit">${t('currency')}</span></div>
+            </div>
+            <button class="step-btn" id="p-plus" aria-label="+1">+</button>
+          </div>
+
+          <input type="range" class="lime-slider" id="p-slider" min="${minP}" max="${maxP}" value="${state.proposedPrice}" style="--fill:${fillPct}%">
+
+          <div class="row-between caption">
+            <span>${t('nego_accept_chance')}</span>
+            <strong style="color:${chanceColor}">${chanceTxt} (${pct}%)</strong>
+          </div>
+
+          <div class="chip-scroll">
+            <button class="chip ${state.proposedPrice === mid ? 'active' : ''}" data-qprice="${mid}">${t('route_fair')} (${mid})</button>
+            <button class="chip" data-qprice="${state.proposedPrice + 5}">+5 ${t('currency')}</button>
+            <button class="chip" data-qprice="${state.proposedPrice + 10}">+10 ${t('currency')}</button>
+            <button class="chip" id="ng-pay">${state.payMethod === 'cash' ? '💵 ' + t('cash') : '💳 ' + t('card')}</button>
+          </div>
+
+          <button class="btn btn-primary" id="ng-launch">${t('nego_launch')} · ${state.proposedPrice} ${t('currency')}</button>
+        </div>
+      `;
+
+      const setPrice = v => {
+        state.proposedPrice = Math.min(maxP, Math.max(minP, Math.round(v)));
+        buzz(6);
+        renderNegotiate();
+      };
+      $('#ng-back').onclick = () => navigate('route');
+      $('#p-minus').onclick = () => setPrice(state.proposedPrice - 1);
+      $('#p-plus').onclick = () => setPrice(state.proposedPrice + 1);
+      $('#p-slider').oninput = e => {
+        state.proposedPrice = +e.target.value;
+        const pct = ((state.proposedPrice - minP) / Math.max(1, maxP - minP)) * 100;
+        e.target.style.setProperty('--fill', pct + '%');
+        $('#p-val').textContent = state.proposedPrice;
+        $('#ng-launch').textContent = `${t('nego_launch')} · ${state.proposedPrice} ${t('currency')}`;
+      };
+      $('#p-slider').onchange = () => renderNegotiate();
+      sc.querySelectorAll('[data-qprice]').forEach(b => b.onclick = () => setPrice(+b.dataset.qprice));
+      $('#ng-pay').onclick = () => { state.payMethod = state.payMethod === 'cash' ? 'card' : 'cash'; renderNegotiate(); };
+      $('#ng-launch').onclick = () => startMatching();
+      return;
+    }
+
+    // Matching / Live Offers UI
+    sc.innerHTML = `
+      <div class="col" style="gap:8px">
+        <div class="row-between">
+          <div>
+            <div class="badge badge-lime">${state.offers.length ? `${state.offers.length} ${t('nego_offers_title')}` : t('nego_matching')}</div>
+            <div class="caption" style="margin-top:4px">${state.viewingCount} ${t('nego_viewing')} · <strong class="t-num">${state.proposedPrice} ${t('currency')}</strong></div>
+          </div>
+          <button class="chip" id="ng-cancel-search" style="min-height:40px;padding:0 12px">${t('close')}</button>
+        </div>
+
+        ${!state.offers.length ? `
+          <div class="card-elevated col" style="gap:10px;margin-top:6px">
+            <div class="row" style="gap:12px">
+              <div class="skeleton" style="width:46px;height:46px;border-radius:50%"></div>
+              <div class="flex-1 col" style="gap:6px">
+                <div class="skeleton" style="height:14px;width:65%"></div>
+                <div class="skeleton" style="height:12px;width:45%"></div>
+              </div>
+            </div>
+            <div class="skeleton" style="height:40px;width:100%"></div>
+          </div>
+        ` : ''}
+
+        <div id="offers-list">
+          ${state.offers.map(o => {
+            const pctLeft = Math.max(0, Math.min(100, ((o.exp - Date.now()) / 25000) * 100));
+            return `
+              <div class="offer-card ${o.isCounter ? 'counter' : ''}" data-offer-id="${o.id}">
+                <div class="row" style="gap:10px;align-items:flex-start">
+                  <button data-open-driver="${o.driver.id}" aria-label="${t('driver_profile')} ${esc(o.driver.name)}" style="border-radius:50%">
+                    ${driverAvatarSVG(o.driver, 48)}
+                  </button>
+                  <div class="flex-1" style="min-width:0">
+                    <div class="row-between">
+                      <button data-open-driver="${o.driver.id}" style="text-align:start;font-weight:700;font-size:0.95rem">
+                        ${esc(o.driver.name)} <span style="color:var(--lime-text)">★ ${o.driver.rating}</span>
+                      </button>
+                      <strong class="h2 t-num" style="color:${o.isCounter ? 'var(--warning)' : 'var(--lime-text)'}">${o.price} ${t('currency')}</strong>
+                    </div>
+                    <div class="caption">${o.driver.trips} ${t('trips_lbl')} · ${esc(o.driver.car)} (${esc(state.lang === 'ar' ? o.driver.colorAr : o.driver.colorFr)})</div>
+                    <div class="row" style="gap:6px;margin-top:5px;flex-wrap:wrap">
+                      <span class="badge badge-success">✓ ${t('verified_driver')}</span>
+                      <span class="badge ${o.isCounter ? 'badge-warn' : 'badge-lime'}">${o.isCounter ? t('nego_counter') : t('nego_accepts')} · ${o.eta} ${t('min')}</span>
+                    </div>
+                  </div>
+                </div>
+
+                ${o.showCounterBox ? `
+                  <div class="row" style="margin-top:10px;background:var(--bg-surface);padding:8px;border-radius:14px">
+                    <button class="step-btn" style="width:40px;height:40px" data-cminus="${o.id}">−</button>
+                    <strong class="flex-1 t-num" style="text-align:center">${o.myCounter} ${t('currency')}</strong>
+                    <button class="step-btn" style="width:40px;height:40px" data-cplus="${o.id}">+</button>
+                    <button class="btn btn-primary btn-sm" style="width:auto;min-height:40px;padding:0 14px" data-csend="${o.id}">${t('send_counter')}</button>
+                  </div>
+                ` : `
+                  <div class="row" style="margin-top:10px;gap:6px">
+                    <button class="btn btn-ghost btn-sm" style="flex:0.7" data-decline="${o.id}">${t('decline')}</button>
+                    <button class="btn btn-secondary btn-sm" style="flex:0.9" data-counter="${o.id}">${t('counter_btn')}</button>
+                    <button class="btn btn-primary btn-sm" style="flex:1.2" data-accept="${o.id}">${t('accept')}</button>
+                  </div>
+                `}
+                <div class="offer-timer-bar" style="width:${pctLeft}%"></div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+
+    $('#ng-cancel-search').onclick = () => {
+      clearAllTimers();
+      state.searchingDrivers = false;
+      state.offers = [];
+      renderNegotiate();
+    };
+    sc.querySelectorAll('[data-open-driver]').forEach(b => b.onclick = () => {
+      const drv = DRIVERS.find(d => d.id === b.dataset.openDriver);
+      const off = state.offers.find(o => o.driver.id === drv.id);
+      openDriverSheet(drv, off);
+    });
+    sc.querySelectorAll('[data-accept]').forEach(b => b.onclick = () => {
+      const off = state.offers.find(o => o.id === b.dataset.accept);
+      if (off) acceptOffer(off);
+    });
+    sc.querySelectorAll('[data-decline]').forEach(b => b.onclick = () => {
+      state.offers = state.offers.filter(o => o.id !== b.dataset.decline);
+      buzz(6);
+      renderNegotiate();
+    });
+    sc.querySelectorAll('[data-counter]').forEach(b => b.onclick = () => {
+      const off = state.offers.find(o => o.id === b.dataset.counter);
+      if (off) { off.showCounterBox = true; off.myCounter = Math.max(state.proposedPrice, off.price - 2); renderNegotiate(); }
+    });
+    sc.querySelectorAll('[data-cminus]').forEach(b => b.onclick = () => {
+      const off = state.offers.find(o => o.id === b.dataset.cminus);
+      if (off) { off.myCounter = Math.max(8, off.myCounter - 1); renderNegotiate(); }
+    });
+    sc.querySelectorAll('[data-cplus]').forEach(b => b.onclick = () => {
+      const off = state.offers.find(o => o.id === b.dataset.cplus);
+      if (off) { off.myCounter = off.myCounter + 1; renderNegotiate(); }
+    });
+    sc.querySelectorAll('[data-csend]').forEach(b => b.onclick = () => {
+      const off = state.offers.find(o => o.id === b.dataset.csend);
+      if (!off) return;
+      off.showCounterBox = false;
+      const sent = off.myCounter;
+      showToast(`Contre-offre ${sent} ${t('currency')} envoyée à ${off.driver.name}`);
+      renderNegotiate();
+      addTimeout(() => {
+        if (state.route !== 'negotiate') return;
+        off.price = sent;
+        off.isCounter = false;
+        off.exp = Date.now() + 25000;
+        buzz([12, 20]);
+        showToast(`${off.driver.name} a accepté ${sent} ${t('currency')} ✓`);
+        renderNegotiate();
+      }, 950);
+    });
+  }
+
+  function startMatching(immediate = false) {
+    clearAllTimers();
+    state.searchingDrivers = true;
+    state.offers = [];
+    state.viewingCount = 4;
+    renderMap();
+    renderNegotiate();
+
+    const [, , mid] = computeFairRange(state.dest || PLACES[0], state.tierIdx);
+    const spawnOffer = (drv, delayMs) => {
+      addTimeout(() => {
+        if (state.route !== 'negotiate' || !state.searchingDrivers) return;
+        const targetP = Math.round(mid * drv.ratio);
+        const isCounter = state.proposedPrice < targetP;
+        state.offers.push({
+          id: 'of_' + drv.id + '_' + Date.now(),
+          driver: drv,
+          price: isCounter ? targetP : state.proposedPrice,
+          isCounter,
+          eta: drv.eta,
+          exp: Date.now() + 25000,
+          showCounterBox: false,
+          myCounter: state.proposedPrice
+        });
+        buzz(18);
+        renderNegotiate();
+      }, delayMs);
+    };
+
+    if (immediate) {
+      spawnOffer(DRIVERS[0], 80);
+      spawnOffer(DRIVERS[1], 220);
+      spawnOffer(DRIVERS[2], 380);
+    } else {
+      spawnOffer(DRIVERS[0], 900);
+      spawnOffer(DRIVERS[1], 1900);
+      spawnOffer(DRIVERS[2], 3100);
+    }
+
+    // Countdown updater for offer bars & expiry check
+    addInterval(() => {
+      if (state.route !== 'negotiate' || !state.searchingDrivers) return;
+      const now = Date.now();
+      let changed = false;
+      state.offers = state.offers.filter(o => {
+        if (o.exp <= now) { changed = true; return false; }
+        return true;
+      });
+      if (changed && state.offers.length === 0) {
+        triggerEdgeState('expired');
+        return;
+      }
+      $('#offers-list')?.querySelectorAll('.offer-card').forEach(card => {
+        const off = state.offers.find(x => x.id === card.dataset.offerId);
+        const bar = card.querySelector('.offer-timer-bar');
+        if (off && bar) bar.style.width = Math.max(0, ((off.exp - now) / 25000) * 100) + '%';
+      });
+    }, 250);
+  }
+
+  /* ---- 8. DRIVER PROFILE SHEET ---- */
+  function openDriverSheet(drv, offer = null) {
+    const langs = state.lang === 'ar' ? drv.langsAr : drv.langsFr;
+    const badges = state.lang === 'ar' ? drv.badgesAr : drv.badgesFr;
+    openModal(`
+      <div class="col" style="gap:14px">
+        <div class="row-between">
+          <strong class="h2" id="modal-title">${t('driver_profile')}</strong>
+          <button class="chip" id="drv-close" style="min-height:40px;padding:0 12px" aria-label="${t('close')}">✕</button>
+        </div>
+
+        <div class="row card-elevated" style="gap:12px">
+          ${driverAvatarSVG(drv, 58)}
+          <div class="flex-1">
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <strong class="h2">${esc(drv.name)}</strong>
+              <span class="badge badge-success">✓ ${t('verified_driver')}</span>
+            </div>
+            <div class="caption" style="margin-top:3px">★ ${drv.rating} · ${drv.trips} ${t('trips_lbl')} · ${t('since_lbl')} ${drv.since}</div>
+            <div class="row" style="gap:8px;margin-top:6px">
+              <span class="morocco-plate">${esc(drv.plate)}</span>
+              <span class="caption">${esc(drv.car)}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card col" style="gap:8px">
+          <strong class="h3">${t('driver_checks')}</strong>
+          ${[t('chk_id'), t('chk_license'), t('chk_bg'), t('chk_car')].map(chk => `
+            <div class="row" style="gap:8px;font-size:0.88rem">
+              <span style="color:var(--success);font-weight:800">✓</span>
+              <span>${esc(chk)}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="col" style="gap:6px">
+          <strong class="h3">${t('driver_langs')}</strong>
+          <div class="row" style="flex-wrap:wrap;gap:6px">
+            ${langs.map(l => `<span class="badge badge-lime">${esc(l)}</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="col" style="gap:6px">
+          <strong class="h3">${t('driver_badges')}</strong>
+          <div class="row" style="flex-wrap:wrap;gap:6px">
+            ${badges.map(b => `<span class="badge badge-success">${esc(b)}</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="col" style="gap:8px">
+          <strong class="h3">${t('driver_reviews')}</strong>
+          ${drv.reviews.map(rv => `
+            <div class="card-elevated col" style="gap:4px">
+              <div class="row-between">
+                <strong style="font-size:0.85rem">${esc(rv.author)}</strong>
+                <span class="caption">${esc(rv.date)} · ${'★'.repeat(rv.stars)}</span>
+              </div>
+              <p class="body-sm">${esc(state.lang === 'ar' ? rv.textAr : rv.textFr)}</p>
+            </div>
+          `).join('')}
+        </div>
+
+        ${offer ? `<button class="btn btn-primary" id="drv-accept">${t('accept')} · ${offer.price} ${t('currency')}</button>` : ''}
+      </div>
+    `, t('driver_profile'));
+
+    $('#drv-close').onclick = closeModal;
+    const accBtn = $('#drv-accept');
+    if (accBtn) accBtn.onclick = () => { closeModal(); acceptOffer(offer); };
+  }
+
+  /* ---- 9. LIVE TRIP + CHAT + SHARE + SOS + NIGHT CHECK-IN ---- */
+  function acceptOffer(offer) {
+    clearAllTimers();
+    state.searchingDrivers = false;
+    state.activeDriver = offer.driver;
+    state.agreedPrice = offer.price;
+    state.tripStage = 'approaching';
+    state.tripProgress = 0;
+    state.tripShared = state.safetyPrefs.autoShareNight && state.nightAtmosphere;
+    state.pickupChecks = { plate: false, car: false, pin: false };
+    state.chatMsgs = [{ me: false, text: state.lang === 'ar' ? `السلام! أنا في الطريق إليك، أصل خلال ${offer.eta} د.` : `Salam ! Je suis en route, j'arrive dans ${offer.eta} min.` }];
+    buzz([20, 40, 20]);
+    navigate('live');
+    runLiveTripSimulation();
+  }
+
+  function runLiveTripSimulation() {
+    clearAllTimers();
+    addInterval(() => {
+      if (state.route !== 'live') return;
+      if (state.tripStage === 'approaching') {
+        state.tripProgress = Math.min(1, state.tripProgress + 0.08);
+        renderMap();
+        updateLiveStatusUI();
+        if (state.tripProgress >= 1) {
+          state.tripStage = 'arrived_pickup';
+          buzz([40, 40, 40]);
+          showToast(`🚗 ${state.activeDriver.name} ${t('live_arrived_pickup')}`);
+          renderLiveSheet();
+        }
+      } else if (state.tripStage === 'en_route') {
+        state.tripProgress = Math.min(1, state.tripProgress + 0.045);
+        renderMap();
+        updateLiveStatusUI();
+        if (state.tripProgress >= 0.45 && state.tripProgress < 0.5 && state.nightAtmosphere && state.safetyPrefs.nightCheckin && !state._checkinShown) {
+          state._checkinShown = true;
+          openNightCheckin();
+        }
+        if (state.tripProgress >= 1) {
+          completeTrip();
+        }
+      }
+    }, 350);
+  }
+
+  function updateLiveStatusUI() {
+    const pg = $('#live-progress-bar');
+    const st = $('#live-status-text');
+    if (!pg || !st) return;
+    if (state.tripStage === 'approaching') {
+      pg.style.width = Math.round(state.tripProgress * 30) + '%';
+      const rem = Math.max(1, Math.ceil((1 - state.tripProgress) * (state.activeDriver?.eta || 3)));
+      st.textContent = `${t('live_approaching')} · ${rem} ${t('min')}`;
+    } else if (state.tripStage === 'en_route') {
+      pg.style.width = Math.round(30 + state.tripProgress * 70) + '%';
+      const rem = Math.max(1, Math.ceil((1 - state.tripProgress) * 11));
+      st.textContent = `${t('live_en_route')} · ${rem} ${t('min')}`;
+    }
+  }
+
+  function renderLiveSheet() {
+    if (!state.activeDriver) state.activeDriver = DRIVERS[0];
+    if (!state.dest) state.dest = PLACES[0];
+    const d = state.activeDriver;
+    const sheet = $('#bottom-sheet');
+    const sc = $('#sheet-content');
+    sheet.className = 'sheet-wrap full-navless';
+    $('#page-layer').classList.add('hidden');
+
+    const titleText =
+      state.tripStage === 'approaching' ? `${t('live_approaching')} · ${d.eta} ${t('min')}` :
+      state.tripStage === 'arrived_pickup' ? t('live_arrived_pickup') :
+      `${t('live_en_route')} · 11 ${t('min')}`;
+
+    sc.innerHTML = `
+      <div class="col" style="gap:10px">
+        <div class="row-between">
+          <div>
+            <h2 class="h2" id="live-status-text">${esc(titleText)}</h2>
+            <div class="caption">${esc(locName(state.dest))} · <strong class="t-num">${state.agreedPrice} ${t('currency')}</strong></div>
+          </div>
+          ${state.safetyPrefs.ridePin ? `<span class="badge badge-lime t-num">PIN ${state.user.pinCode}</span>` : ''}
+        </div>
+
+        <div style="height:6px;background:var(--bg-elevated);border-radius:6px;overflow:hidden">
+          <div id="live-progress-bar" style="height:100%;width:${state.tripStage === 'en_route' ? '35%' : '15%'};background:var(--lime);transition:width .3s"></div>
+        </div>
+
+        <button class="card-elevated row" id="live-drv-card" style="width:100%;text-align:start;gap:12px">
+          ${driverAvatarSVG(d, 50)}
+          <div class="flex-1" style="min-width:0">
+            <div class="row" style="gap:6px">
+              <strong>${esc(d.name)}</strong>
+              <span class="badge badge-success">✓</span>
+              <span class="caption">★ ${d.rating}</span>
+            </div>
+            <div class="caption">${esc(d.car)} · ${esc(state.lang === 'ar' ? d.colorAr : d.colorFr)}</div>
+            <div style="margin-top:4px"><span class="morocco-plate">${esc(d.plate)}</span></div>
+          </div>
+          <span class="caption" style="font-weight:700">ⓘ</span>
+        </button>
+
+        ${state.tripStage === 'arrived_pickup' ? `
+          <div class="card col" style="gap:8px;border-color:var(--lime)">
+            <strong class="h3">${t('live_verify_title')}</strong>
+            <label class="row" style="font-size:0.86rem"><input type="checkbox" id="chk-pl" ${state.pickupChecks.plate ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--lime)"> ${t('plate_lbl')} <b>${esc(d.plate)}</b></label>
+            <label class="row" style="font-size:0.86rem"><input type="checkbox" id="chk-cr" ${state.pickupChecks.car ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--lime)"> ${esc(d.car)} (${esc(state.lang === 'ar' ? d.colorAr : d.colorFr)})</label>
+            <button class="btn btn-primary" id="start-enroute">${t('live_board_btn')}</button>
+          </div>
+        ` : ''}
+
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+          <button class="chip" id="act-chat" style="flex-direction:column;padding:10px 4px;justify-content:center"><span>💬</span><span style="font-size:0.72rem">${t('live_chat')}</span></button>
+          <button class="chip" id="act-share" style="flex-direction:column;padding:10px 4px;justify-content:center;${state.tripShared ? 'border-color:var(--success);color:var(--success)' : ''}"><span>↗</span><span style="font-size:0.72rem">${t('live_share')}</span></button>
+          <button class="chip" id="act-call" style="flex-direction:column;padding:10px 4px;justify-content:center"><span>📞</span><span style="font-size:0.72rem">${t('live_call')}</span></button>
+          <button class="chip" id="act-sos" style="flex-direction:column;padding:10px 4px;justify-content:center;background:var(--danger);border-color:var(--danger);color:#FFF"><span>🛡️</span><span style="font-size:0.72rem">${t('live_sos')}</span></button>
+        </div>
+
+        ${state.tripStage !== 'en_route' ? `<button class="caption" id="act-cancel-ride" style="min-height:42px;color:var(--danger);font-weight:700">${t('live_cancel')}</button>` : ''}
+      </div>
+    `;
+
+    $('#live-drv-card').onclick = () => openDriverSheet(d);
+    const chkPl = $('#chk-pl'), chkCr = $('#chk-cr');
+    if (chkPl) chkPl.onchange = () => { state.pickupChecks.plate = chkPl.checked; };
+    if (chkCr) chkCr.onchange = () => { state.pickupChecks.car = chkCr.checked; };
+    $('#act-chat').onclick = openChatModal;
+    $('#act-share').onclick = openShareModal;
+    $('#act-call').onclick = () => { buzz(10); showToast(t('chat_sim_note')); };
+    $('#act-sos').onclick = openSOSModal;
+    const cancelBtn = $('#act-cancel-ride');
+    if (cancelBtn) cancelBtn.onclick = () => triggerEdgeState('cancelled');
+    const startBtn = $('#start-enroute');
+    if (startBtn) startBtn.onclick = () => {
+      state.tripStage = 'en_route';
+      state.tripProgress = 0.05;
+      state._checkinShown = false;
+      buzz(15);
+      renderLiveSheet();
+    };
+  }
+
+  function openChatModal() {
+    const d = state.activeDriver || DRIVERS[0];
+    const replies = state.lang === 'ar'
+      ? ['أمام الباب', 'أصل خلال دقيقتين', 'ما لون السيارة؟', 'شكراً!']
+      : ['Je suis devant', 'J’arrive dans 2 min', 'Je porte une veste noire', 'Merci !'];
+    const botReplies = state.lang === 'ar'
+      ? ['حسناً، أنا قريب جداً.', 'أراك الآن 👍', 'تم الاستلام، شكراً!']
+      : ['Bien reçu, j’arrive !', 'Je vous vois, feux de détresse allumés 👍', 'Parfait, à tout de suite.'];
+
+    openModal(`
+      <div class="col" style="gap:10px">
+        <div class="row-between">
+          <div class="row" style="gap:10px">
+            ${driverAvatarSVG(d, 40)}
+            <div><strong id="modal-title">${esc(d.name)}</strong><div class="caption">${esc(d.plate)}</div></div>
+          </div>
+          <button class="chip" id="ch-close" style="min-height:40px;padding:0 12px">✕</button>
+        </div>
+        <div class="chat-stream" id="ch-stream"></div>
+        <div class="chip-scroll">
+          ${replies.map(r => `<button class="chip" data-qr="${esc(r)}" style="min-height:40px">${esc(r)}</button>`).join('')}
+        </div>
+        <form class="row" id="ch-form">
+          <input class="input-box flex-1" id="ch-inp" placeholder="${t('chat_placeholder')}" autocomplete="off">
+          <button class="btn btn-primary" style="width:auto;padding:0 18px" type="submit">↑</button>
+        </form>
+        <div class="caption" style="text-align:center">${t('chat_sim_note')}</div>
+      </div>
+    `, t('live_chat'));
+
+    const paintMsgs = () => {
+      const box = $('#ch-stream');
+      if (!box) return;
+      box.innerHTML = state.chatMsgs.map(m => `<div class="chat-msg ${m.me ? 'me' : 'them'}">${esc(m.text)}</div>`).join('');
+      box.scrollTop = box.scrollHeight;
+    };
+    const sendText = txt => {
+      if (!txt.trim()) return;
+      state.chatMsgs.push({ me: true, text: txt.trim() });
+      paintMsgs();
+      addTimeout(() => {
+        state.chatMsgs.push({ me: false, text: botReplies[Math.floor(Math.random() * botReplies.length)] });
+        buzz(8);
+        paintMsgs();
+      }, 900);
+    };
+    $('#ch-close').onclick = closeModal;
+    $('#modal-sheet').querySelectorAll('[data-qr]').forEach(b => b.onclick = () => sendText(b.dataset.qr));
+    $('#ch-form').onsubmit = e => { e.preventDefault(); sendText($('#ch-inp').value); $('#ch-inp').value = ''; };
+    paintMsgs();
+  }
+
+  function openShareModal() {
+    const d = state.activeDriver || DRIVERS[0];
+    const link = 'https://indrive-next.ma/track/IND-8492';
+    openModal(`
+      <div class="col" style="gap:12px">
+        <div class="row-between">
+          <strong class="h2" id="modal-title">${t('share_title')}</strong>
+          <button class="chip" id="sh-close" style="min-height:40px;padding:0 12px">✕</button>
+        </div>
+        <p class="body-sm">${t('share_sub')}</p>
+        <div class="card-elevated col" style="gap:8px">
+          ${state.contacts.map(c => `
+            <label class="row-between" style="min-height:44px">
+              <span><strong>${esc(c.name)}</strong> <span class="caption t-num" dir="ltr">${esc(c.phone)}</span></span>
+              <input type="checkbox" checked style="width:20px;height:20px;accent-color:var(--lime)">
+            </label>
+          `).join('')}
+        </div>
+        <div class="card-elevated row-between" style="padding:10px 12px">
+          <span class="caption t-num" dir="ltr" style="overflow:hidden;text-overflow:ellipsis">${link}</span>
+          <button class="badge badge-lime" id="sh-copy" style="min-height:36px">${t('share_copy')}</button>
+        </div>
+        <div class="caption">🚗 ${esc(d.name)} · ${esc(d.car)} · <span dir="ltr">${esc(d.plate)}</span></div>
+        <button class="btn btn-primary" id="sh-send">${t('share_send')}</button>
+      </div>
+    `, t('share_title'));
+
+    $('#sh-close').onclick = closeModal;
+    $('#sh-copy').onclick = () => {
+      try { navigator.clipboard && navigator.clipboard.writeText(link); } catch (_) {}
+      showToast('Lien sécurisé copié ✓');
+    };
+    $('#sh-send').onclick = () => {
+      state.tripShared = true;
+      buzz([15, 25]);
+      closeModal();
+      renderHUD();
+      if (state.route === 'live') renderLiveSheet();
+      showToast(`${t('shield_shared')} ✓`);
+    };
+  }
+
+  /* ---- SOS FLOW: HOLD 2S -> CONFIRMATION -> CALM "AIDE EN ROUTE" ---- */
+  function openSOSModal(initialStage = 'hold') {
+    state.sosStage = initialStage;
+    const renderSOS = () => {
+      if (state.sosStage === 'hold') {
+        openModal(`
+          <div class="col" style="gap:14px">
+            <div class="row-between">
+              <strong class="h2" id="modal-title" style="color:var(--danger)">🛡️ ${t('sos_title')}</strong>
+              <button class="chip" id="sos-x" style="min-height:40px;padding:0 12px">✕</button>
+            </div>
+            <p class="body-sm">${t('sos_sub')}</p>
+
+            <button class="sos-hold-btn" id="sos-hold-btn" aria-label="${t('sos_hold')}">
+              <i class="sos-hold-fill" id="sos-fill"></i>
+              <span id="sos-hold-lbl">${t('sos_hold')}</span>
+            </button>
+
+            <div class="caption" style="text-align:center">${t('safe_contacts')}: ${state.contacts.map(c => esc(c.name)).join(', ') || '—'}</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+              <a class="card-elevated" href="tel:19" style="text-align:center;text-decoration:none;padding:12px"><strong class="h2" style="color:var(--lime-text)">19</strong><div class="caption">${t('police_lbl')}</div></a>
+              <a class="card-elevated" href="tel:15" style="text-align:center;text-decoration:none;padding:12px"><strong class="h2" style="color:var(--lime-text)">15</strong><div class="caption">${t('fire_lbl')}</div></a>
+              <a class="card-elevated" href="tel:177" style="text-align:center;text-decoration:none;padding:12px"><strong class="h2" style="color:var(--lime-text)">177</strong><div class="caption">${t('gend_lbl')}</div></a>
+            </div>
+          </div>
+        `, t('sos_title'));
+
+        $('#sos-x').onclick = closeModal;
+        const btn = $('#sos-hold-btn');
+        const fill = $('#sos-fill');
+        const lbl = $('#sos-hold-lbl');
+        let start = 0, raf = 0;
+
+        const fireSOS = () => {
+          buzz([120, 60, 120]);
+          state.sosStage = 'confirmed';
+          renderSOS();
+          addTimeout(() => {
+            if (state.sosStage === 'confirmed') {
+              state.sosStage = 'help_en_route';
+              renderSOS();
+            }
+          }, 1900);
+        };
+
+        const tick = () => {
+          const pct = Math.min(1, (performance.now() - start) / 2000);
+          fill.style.width = (pct * 100) + '%';
+          if (pct >= 1) return fireSOS();
+          raf = requestAnimationFrame(tick);
+        };
+
+        btn.onpointerdown = e => {
+          e.preventDefault();
+          start = performance.now();
+          lbl.textContent = t('sos_holding');
+          raf = requestAnimationFrame(tick);
+        };
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => btn.addEventListener(ev, () => {
+          cancelAnimationFrame(raf);
+          if (state.sosStage === 'hold') { fill.style.width = '0%'; lbl.textContent = t('sos_hold'); }
+        }));
+        btn.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fireSOS(); } };
+      } else if (state.sosStage === 'confirmed') {
+        openModal(`
+          <div class="col" style="gap:14px;text-align:center;padding:10px 0">
+            <div style="width:68px;height:68px;border-radius:50%;background:var(--danger-soft);color:var(--danger);display:grid;place-items:center;margin:0 auto;font-size:2rem">✓</div>
+            <h2 class="h1" id="modal-title">${t('sos_confirm_title')}</h2>
+            <p class="body-sm">${t('sos_confirm_sub')}</p>
+            <div class="card-elevated col" style="text-align:start;gap:6px">
+              <div class="row" style="gap:8px"><span style="color:var(--success)">✓</span> <span>${t('gps_sent_to')} ${state.contacts.map(c => esc(c.name)).join(', ')}</span></div>
+              <div class="row" style="gap:8px"><span style="color:var(--success)">✓</span> <span>${t('sec_team_live')}</span></div>
+            </div>
+          </div>
+        `, t('sos_confirm_title'));
+      } else {
+        openModal(`
+          <div class="col" style="gap:14px;text-align:center">
+            <div class="calm-beacon">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.4"><path d="M12 3l8 3.5v5.5c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V6.5L12 3z"/><path d="M9 12l2 2 4-4"/></svg>
+            </div>
+            <h2 class="h1" id="modal-title" style="color:var(--success)">${t('sos_help_title')}</h2>
+            <p class="body-sm">${t('sos_help_sub')}</p>
+            <div class="card-elevated row-between">
+              <span class="caption">${t('sos_case')}</span>
+              <strong class="t-num badge badge-success">#SOS-MA-409</strong>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <a class="btn btn-danger" href="tel:19" style="text-decoration:none">📞 19 · ${t('police_lbl')}</a>
+              <a class="btn btn-secondary" href="tel:15" style="text-decoration:none">📞 15 · ${t('fire_lbl')}</a>
+            </div>
+            <button class="btn btn-success" id="sos-safe-done">${t('sos_safe_btn')}</button>
+          </div>
+        `, t('sos_help_title'));
+        $('#sos-safe-done').onclick = () => { closeModal(); showToast('Alerte clôturée ✓'); };
+      }
+    };
+    renderSOS();
+  }
+
+  function openNightCheckin() {
+    buzz([15, 30, 15]);
+    openModal(`
+      <div class="col" style="gap:14px;text-align:center">
+        <div style="width:62px;height:62px;border-radius:50%;background:var(--lime-soft);display:grid;place-items:center;margin:0 auto;font-size:1.8rem">🌙</div>
+        <h2 class="h1" id="modal-title">${t('checkin_title')}</h2>
+        <p class="body-sm">${t('checkin_sub')}</p>
+        <button class="btn btn-success" id="ck-ok">${t('checkin_ok')} ✓</button>
+        <button class="btn btn-danger" id="ck-help">${t('checkin_help')}</button>
+      </div>
+    `, t('checkin_title'));
+    $('#ck-ok').onclick = () => { closeModal(); showToast('Merci ! Bon trajet.'); };
+    $('#ck-help').onclick = () => openSOSModal('hold');
+  }
+
+  /* ---- 10. ARRIVAL, CONFETTI, RATING & REWARDS ---- */
+  function launchConfetti() {
+    if (prefersReducedMotion()) return;
+    const canvas = $('#confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    const colors = ['#C1F11D', '#3DDC84', '#FFFFFF', '#FFB020'];
+    const parts = Array.from({ length: 65 }, () => ({
+      x: 195 + (Math.random() - 0.5) * 140,
+      y: 260,
+      vx: (Math.random() - 0.5) * 9,
+      vy: -Math.random() * 11 - 4,
+      s: 5 + Math.random() * 5,
+      c: colors[Math.floor(Math.random() * colors.length)],
+      rot: Math.random() * 6
+    }));
+    let frame = 0;
+    const step = () => {
+      ctx.clearRect(0, 0, 390, 844);
+      parts.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.34; p.rot += 0.14;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.65);
+        ctx.restore();
+      });
+      frame++;
+      if (frame < 110) requestAnimationFrame(step);
+      else ctx.clearRect(0, 0, 390, 844);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function completeTrip() {
+    clearAllTimers();
+    state.tripStage = 'completed';
+    state._arrRating = 5;
+    state._arrTip = 0;
+    state._arrTags = new Set(['Ponctuel', 'Conduite sûre']);
+    buzz([30, 30, 90]);
+    navigate('arrival');
+    launchConfetti();
+  }
+
+  function renderArrival() {
+    const pg = $('#page-layer');
+    pg.className = 'screen-layer full-cover';
+    $('#bottom-sheet').classList.add('hidden');
+
+    const d = state.activeDriver || DRIVERS[0];
+    const dest = state.dest || PLACES[0];
+    const [, hi, mid] = computeFairRange(dest, state.tierIdx);
+    const saved = Math.max(0, mid - state.agreedPrice);
+    const total = state.agreedPrice + (state._arrTip || 0);
+    const tagsList = state.lang === 'ar'
+      ? ['دقيق في الموعد', 'سياقة آمنة', 'سيارة نظيفة', 'لطيف ومهذب']
+      : ['Ponctuel', 'Conduite sûre', 'Voiture propre', 'Agréable'];
+
+    pg.innerHTML = `
+      <div class="col" style="gap:14px">
+        <div style="text-align:center;padding-top:6px">
+          <div style="font-size:2.4rem">🎉</div>
+          <h1 class="h1">${t('arr_title')}</h1>
+          <p class="body-sm">${esc(locName(dest))} ${saved > 0 ? `· <strong style="color:var(--lime-text)">${saved} ${t('currency')} ${t('arr_saved')}</strong>` : ''}</p>
+        </div>
+
+        <div class="card col" style="gap:8px">
+          <div class="row-between"><strong class="h3">${t('arr_pay_summary')}</strong><span class="badge badge-success">${state.payMethod === 'cash' ? t('cash') : t('card')} ✓</span></div>
+          <div class="row-between body-sm"><span>${t('base_fare')}</span><span class="t-num">${state.agreedPrice} ${t('currency')}</span></div>
+          <div class="row-between body-sm"><span>${t('tip_lbl')}</span><span class="t-num">${state._arrTip || 0} ${t('currency')}</span></div>
+          <div style="height:1px;background:var(--border-subtle)"></div>
+          <div class="row-between"><strong>${t('total_lbl')}</strong><strong class="h2 t-num" style="color:var(--lime-text)">${total} ${t('currency')}</strong></div>
+        </div>
+
+        <div class="card col" style="gap:10px;text-align:center">
+          <div class="row" style="justify-content:center;gap:10px">
+            ${driverAvatarSVG(d, 40)}
+            <strong>${esc(d.name)}</strong>
+          </div>
+          <div class="caption">${t('arr_rate')}</div>
+          <div class="row" style="justify-content:center;gap:6px">
+            ${[1,2,3,4,5].map(n => `<button data-star="${n}" style="font-size:2rem;color:${n <= (state._arrRating || 5) ? 'var(--lime)' : 'var(--bg-elevated)'}" aria-label="${n} ★">★</button>`).join('')}
+          </div>
+          <div class="row" style="flex-wrap:wrap;justify-content:center;gap:6px">
+            ${tagsList.map(tg => `<button class="chip ${state._arrTags.has(tg) ? 'active' : ''}" data-atag="${esc(tg)}" style="min-height:40px">${esc(tg)}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="col" style="gap:6px">
+          <span class="caption">${t('arr_tip')}</span>
+          <div class="row">
+            ${[0, 5, 10, 20].map(v => `<button class="chip flex-1 ${state._arrTip === v ? 'active' : ''}" data-tip="${v}" style="justify-content:center">${v ? '+' + v + ' ' + t('currency') : '0'}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="card-elevated row-between">
+          <span>✨ ${t('arr_points')}</span>
+          <strong class="badge badge-lime t-num">+35 pts</strong>
+        </div>
+
+        <button class="btn btn-primary" id="arr-finish">${t('arr_done')}</button>
+      </div>
+    `;
+
+    pg.querySelectorAll('[data-star]').forEach(b => b.onclick = () => { state._arrRating = +b.dataset.star; buzz(8); renderArrival(); });
+    pg.querySelectorAll('[data-atag]').forEach(b => b.onclick = () => {
+      const k = b.dataset.atag;
+      state._arrTags.has(k) ? state._arrTags.delete(k) : state._arrTags.add(k);
+      renderArrival();
+    });
+    pg.querySelectorAll('[data-tip]').forEach(b => b.onclick = () => { state._arrTip = +b.dataset.tip; renderArrival(); });
+    $('#arr-finish').onclick = () => {
+      state.history.unshift({
+        id: 'h_' + Date.now(),
+        fromFr: state.pickup.fr, fromAr: state.pickup.ar,
+        toFr: dest.fr, toAr: dest.ar, placeId: dest.id,
+        price: state.agreedPrice, fair: mid, tip: state._arrTip || 0,
+        pay: state.payMethod, rating: state._arrRating || 5, driverId: d.id,
+        date: Date.now(), tagsFr: [...state._arrTags]
+      });
+      state.user.points += 35;
+      lsSet('history', state.history.slice(0, 40));
+      lsSet('user', state.user);
+      state.tripStage = 'idle';
+      state.dest = null;
+      state.tripShared = false;
+      buzz(15);
+      showToast('+35 pts ajoutés à vos récompenses ✨');
+      navigate('home');
+    };
+  }
+
+  /* ---- 11. SECONDARY HUBS (HISTORY, SAFETY, REWARDS, SETTINGS, HELP) ---- */
+  function renderHistory() {
+    const pg = $('#page-layer');
+    pg.className = 'screen-layer';
+    $('#bottom-sheet').classList.add('hidden');
+    pg.innerHTML = `
+      <div class="col" style="gap:12px">
+        <h1 class="h1">${t('hist_title')}</h1>
+        ${state.history.length ? state.history.map(h => {
+          const to = state.lang === 'ar' ? h.toAr : h.toFr;
+          const dt = new Date(h.date).toLocaleDateString(state.lang === 'ar' ? 'ar-MA' : 'fr-FR', { day: 'numeric', month: 'short' });
+          return `
+            <button class="card row-between" data-receipt="${h.id}" style="width:100%;text-align:start;min-height:68px">
+              <div class="row" style="gap:10px;min-width:0">
+                <span style="width:40px;height:40px;border-radius:14px;background:var(--lime-soft);color:var(--lime-text);display:grid;place-items:center;flex-shrink:0">↗</span>
+                <div style="min-width:0">
+                  <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(to)}</strong>
+                  <span class="caption">${dt} · ${'★'.repeat(h.rating)}</span>
+                </div>
+              </div>
+              <strong class="h3 t-num" style="color:var(--lime-text)">${h.price + (h.tip || 0)} ${t('currency')}</strong>
+            </button>
+          `;
+        }).join('') : `<div class="card body-sm" style="text-align:center;padding:30px">${t('hist_empty')}</div>`}
+      </div>
+    `;
+    pg.querySelectorAll('[data-receipt]').forEach(b => b.onclick = () => {
+      const h = state.history.find(x => x.id === b.dataset.receipt);
+      const drv = DRIVERS.find(d => d.id === h.driverId) || DRIVERS[0];
+      openModal(`
+        <div class="col" style="gap:12px">
+          <div class="row-between"><strong class="h2" id="modal-title">${t('hist_receipt')}</strong><button class="chip" id="rc-x" style="min-height:40px;padding:0 12px">✕</button></div>
+          <div class="card-elevated col" style="gap:6px">
+            <div class="caption">${esc(state.lang === 'ar' ? h.fromAr : h.fromFr)} →</div>
+            <strong class="h3">${esc(state.lang === 'ar' ? h.toAr : h.toFr)}</strong>
+            <div class="caption">${esc(drv.name)} · ${esc(drv.car)} · <span dir="ltr">${esc(drv.plate)}</span></div>
+          </div>
+          <div class="row-between body-sm"><span>${t('base_fare')}</span><span class="t-num">${h.price} ${t('currency')}</span></div>
+          <div class="row-between body-sm"><span>${t('tip_lbl')}</span><span class="t-num">${h.tip || 0} ${t('currency')}</span></div>
+          <div class="row-between"><strong>${t('total_lbl')}</strong><strong class="h2 t-num" style="color:var(--lime-text)">${h.price + (h.tip || 0)} ${t('currency')}</strong></div>
+          <button class="btn btn-primary" id="rc-redo">${t('hist_redo')}</button>
+        </div>
+      `, t('hist_receipt'));
+      $('#rc-x').onclick = closeModal;
+      $('#rc-redo').onclick = () => {
+        closeModal();
+        const pl = PLACES.find(p => p.id === h.placeId) || PLACES[0];
+        selectDestination(pl);
+      };
+    });
+  }
+
+  function renderSafetyCenter() {
+    const pg = $('#page-layer');
+    pg.className = 'screen-layer';
+    $('#bottom-sheet').classList.add('hidden');
+
+    const prefRow = (key, labelFr, labelAr) => `
+      <div class="row-between" style="padding:10px 0;border-bottom:1px solid var(--border-subtle)">
+        <span style="font-size:0.9rem;font-weight:600">${state.lang === 'ar' ? labelAr : labelFr}</span>
+        <button class="switch-btn" role="switch" aria-checked="${state.safetyPrefs[key]}" data-spref="${key}" aria-label="${esc(labelFr)}"></button>
+      </div>
+    `;
+
+    pg.innerHTML = `
+      <div class="col" style="gap:14px">
+        <div class="row-between">
+          <h1 class="h1">${t('safe_title')}</h1>
+          <span class="badge badge-success">🛡️ ${t('shield_active')}</span>
+        </div>
+
+        <button class="btn btn-danger" id="sc-sos-btn">🛡️ ${t('sos_title')}</button>
+
+        <div class="card col" style="gap:8px">
+          <strong class="h3">${t('safe_contacts')} (${state.contacts.length}/5)</strong>
+          ${state.contacts.map((c, i) => `
+            <div class="row-between card-elevated" style="padding:10px 12px;border-radius:14px">
+              <div><strong>${esc(c.name)}</strong><div class="caption t-num" dir="ltr">${esc(c.phone)}</div></div>
+              <button class="chip" data-del-sc="${i}" style="min-height:40px;padding:4px 10px">✕</button>
+            </div>
+          `).join('')}
+          ${state.contacts.length < 5 ? `
+            <form class="row" id="sc-add-ct">
+              <input class="input-box flex-1" id="sc-ct-inp" placeholder="${t('name_placeholder')}" maxlength="20">
+              <button class="btn btn-secondary" style="width:auto;padding:0 16px" type="submit">${t('setup_add_contact')}</button>
+            </form>
+          ` : ''}
+        </div>
+
+        <div class="card col" style="gap:2px">
+          <strong class="h3" style="margin-bottom:4px">${t('safe_prefs')}</strong>
+          ${prefRow('nightCheckin', 'Check-in « Tout va bien ? » la nuit', 'تطمين ليلي «هل كل شيء بخير؟»')}
+          ${prefRow('ridePin', 'Code PIN à 4 chiffres avant départ', 'رمز تحقق PIN قبل الانطلاق')}
+          ${prefRow('autoShareNight', 'Partage automatique après 22h', 'مشاركة تلقائية بعد 10 ليلاً')}
+          ${prefRow('routeDeviationAlert', 'Alerte déviation d’itinéraire', 'تنبيه عند تغيير المسار')}
+        </div>
+
+        <div class="col" style="gap:8px">
+          <strong class="h3">${t('safe_emergency')}</strong>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+            <a class="card" href="tel:19" style="text-align:center;text-decoration:none"><strong class="h2" style="color:var(--lime-text)">19</strong><div class="caption">${t('police_lbl')}</div></a>
+            <a class="card" href="tel:15" style="text-align:center;text-decoration:none"><strong class="h2" style="color:var(--lime-text)">15</strong><div class="caption">${t('fire_lbl')}</div></a>
+            <a class="card" href="tel:177" style="text-align:center;text-decoration:none"><strong class="h2" style="color:var(--lime-text)">177</strong><div class="caption">${t('gend_lbl')}</div></a>
+          </div>
+        </div>
+      </div>
+    `;
+
+    $('#sc-sos-btn').onclick = () => openSOSModal('hold');
+    pg.querySelectorAll('[data-spref]').forEach(b => b.onclick = () => {
+      const k = b.dataset.spref;
+      state.safetyPrefs[k] = !state.safetyPrefs[k];
+      lsSet('safetyPrefs', state.safetyPrefs);
+      buzz(8);
+      renderSafetyCenter();
+    });
+    pg.querySelectorAll('[data-del-sc]').forEach(b => b.onclick = () => {
+      state.contacts.splice(+b.dataset.delSc, 1);
+      lsSet('contacts', state.contacts);
+      renderSafetyCenter();
+    });
+    const addForm = $('#sc-add-ct');
+    if (addForm) addForm.onsubmit = e => {
+      e.preventDefault();
+      const v = $('#sc-ct-inp').value.trim();
+      if (!v) return;
+      state.contacts.push({ id: 'ct_' + Date.now(), name: v, phone: '+212 6 6' + Math.floor(1000000 + Math.random() * 8999999), autoShare: true });
+      lsSet('contacts', state.contacts);
+      renderSafetyCenter();
+    };
+  }
+
+  function renderRewards() {
+    const pg = $('#page-layer');
+    pg.className = 'screen-layer';
+    $('#bottom-sheet').classList.add('hidden');
+    const pct = Math.min(100, Math.round((state.user.points / 500) * 100));
+    pg.innerHTML = `
+      <div class="col" style="gap:14px">
+        <h1 class="h1">${t('rew_title')}</h1>
+        <div class="card col" style="gap:10px;background:linear-gradient(135deg, var(--bg-surface), var(--bg-elevated))">
+          <div class="row-between">
+            <span class="badge badge-lime">${t('rew_level')}</span>
+            <strong class="h2 t-num" style="color:var(--lime-text)">${state.user.points} / 500 pts</strong>
+          </div>
+          <div style="height:10px;border-radius:10px;background:var(--bg-base);overflow:hidden">
+            <div style="height:100%;width:${pct}%;background:var(--lime)"></div>
+          </div>
+          <p class="caption">Encore ${Math.max(0, 500 - state.user.points)} pts pour débloquer les trajets Nuit Sûre prioritaires gratuits.</p>
+        </div>
+
+        <div class="col" style="gap:8px">
+          <strong class="h3">${t('badges_title')}</strong>
+          ${[
+            { ic: '🤝', fr: 'Négociateur Juste', ar: 'مفاوض عادل', sub: '5 trajets au tarif équitable', ok: true },
+            { ic: '🛡️', fr: 'Réflexe Sécurité', ar: 'حس الأمان', sub: '2+ contacts de confiance configurés', ok: state.contacts.length >= 2 },
+            { ic: '🌙', fr: 'Voyageur Nocturne', ar: 'مسافر ليلي', sub: 'Activer le check-in de nuit', ok: state.safetyPrefs.nightCheckin }
+          ].map(b => `
+            <div class="card row-between">
+              <div class="row" style="gap:12px">
+                <span style="font-size:1.5rem">${b.ic}</span>
+                <div><strong>${state.lang === 'ar' ? b.ar : b.fr}</strong><div class="caption">${esc(b.sub)}</div></div>
+              </div>
+              <span class="badge ${b.ok ? 'badge-success' : 'badge-warn'}">${b.ok ? '✓' : t('in_progress')}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="card row-between" style="background:var(--lime);color:#0E0E0E;border:0">
+          <div><strong class="h2">NEXT-MA25</strong><div style="font-size:0.78rem;font-weight:600">${t('invite_friend')}</div></div>
+          <button class="btn" id="rew-share" style="width:auto;background:#0E0E0E;color:#C1F11D;padding:0 14px">${t('live_share')}</button>
+        </div>
+      </div>
+    `;
+    $('#rew-share').onclick = () => showToast('Code parrainage NEXT-MA25 copié ✓');
+  }
+
+  function renderSettings() {
+    const pg = $('#page-layer');
+    pg.className = 'screen-layer';
+    $('#bottom-sheet').classList.add('hidden');
+    pg.innerHTML = `
+      <div class="col" style="gap:14px">
+        <h1 class="h1">${t('set_title')}</h1>
+        <div class="card row-between">
+          <div class="row" style="gap:12px">
+            <div style="width:48px;height:48px;border-radius:50%;background:var(--lime);color:#0E0E0E;display:grid;place-items:center;font-weight:800;font-size:1.2rem">${esc(state.user.name[0])}</div>
+            <div><strong class="h3">${esc(state.user.name)}</strong><div class="caption t-num" dir="ltr">${esc(state.user.phone)}</div></div>
+          </div>
+          <button class="chip" id="st-edit-prof" style="min-height:40px">${t('edit_btn')}</button>
+        </div>
+
+        <div class="card col" style="gap:12px">
+          <strong class="h3">${t('set_lang')}</strong>
+          <div class="segmented">
+            <button class="${state.lang === 'fr' ? 'active' : ''}" id="set-fr">Français</button>
+            <button class="${state.lang === 'ar' ? 'active' : ''}" id="set-ar">العربية</button>
+          </div>
+
+          <strong class="h3" style="margin-top:4px">${t('set_theme')}</strong>
+          <div class="segmented">
+            <button class="${state.theme === 'dark' ? 'active' : ''}" id="set-dark">🌙 ${t('set_dark')}</button>
+            <button class="${state.theme === 'light' ? 'active' : ''}" id="set-light">☀️ ${t('set_light')}</button>
+          </div>
+        </div>
+
+        <div class="card col" style="gap:4px">
+          <strong class="h3">${t('set_notifs')}</strong>
+          ${[
+            ['offers', t('notif_offers')],
+            ['safety', t('notif_safety')],
+            ['promos', t('notif_promos')]
+          ].map(([k, lbl]) => `
+            <div class="row-between" style="padding:10px 0;border-bottom:1px solid var(--border-subtle)">
+              <span style="font-size:0.9rem">${lbl}</span>
+              <button class="switch-btn" role="switch" aria-checked="${state.notifs[k]}" data-notif="${k}"></button>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="col" style="gap:8px">
+          <button class="btn btn-secondary" id="st-help">❓ ${t('help_title')}</button>
+          <button class="btn btn-ghost" id="st-replay">↺ ${t('replay_intro')}</button>
+        </div>
+      </div>
+    `;
+    $('#st-edit-prof').onclick = () => navigate('profile-setup');
+    $('#set-fr').onclick = () => { state.lang = 'fr'; applyThemeAndLang(); render(); };
+    $('#set-ar').onclick = () => { state.lang = 'ar'; applyThemeAndLang(); render(); };
+    $('#set-dark').onclick = () => { state.theme = 'dark'; applyThemeAndLang(); render(); };
+    $('#set-light').onclick = () => { state.theme = 'light'; applyThemeAndLang(); render(); };
+    pg.querySelectorAll('[data-notif]').forEach(b => b.onclick = () => {
+      const k = b.dataset.notif;
+      state.notifs[k] = !state.notifs[k];
+      lsSet('notifs', state.notifs);
+      renderSettings();
+    });
+    $('#st-help').onclick = () => navigate('help');
+    $('#st-replay').onclick = () => { state.obStep = 0; navigate('onboarding'); };
+  }
+
+  function renderHelp() {
+    const pg = $('#page-layer');
+    pg.className = 'screen-layer full-cover';
+    pg.innerHTML = `
+      <div class="col" style="gap:12px">
+        <div class="row-between">
+          <button class="chip" id="hlp-back" style="min-height:44px">←</button>
+          <h1 class="h2">${t('help_title')}</h1>
+          <span style="width:44px"></span>
+        </div>
+        ${FAQS.map((f, i) => `
+          <details class="card" ${i === 0 ? 'open' : ''}>
+            <summary style="font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center">
+              <span>${esc(state.lang === 'ar' ? f.qAr : f.qFr)}</span>
+              <span>+</span>
+            </summary>
+            <p class="body-sm" style="margin-top:8px">${esc(state.lang === 'ar' ? f.aAr : f.aFr)}</p>
+          </details>
+        `).join('')}
+        <button class="btn btn-primary" id="hlp-support">💬 ${t('contact_support')}</button>
+      </div>
+    `;
+    $('#hlp-back').onclick = () => navigate('settings');
+    $('#hlp-support').onclick = () => showToast('Conseiller Sécurité disponible · Temps moyen < 1 min');
+  }
+
+  /* ---- 12. EDGE STATES (NO DRIVER, EXPIRED, OFFLINE, CANCELLED) ---- */
+  function triggerEdgeState(type) {
+    clearAllTimers();
+    state.searchingDrivers = false;
+    state.edgeState = type;
+
+    const cfg = {
+      'no-driver': { icon: '📡', title: t('edge_no_driver_t'), desc: t('edge_no_driver_d'), btn1: t('bump_10'), act1: () => { closeModal(); state.proposedPrice += 10; navigate('negotiate'); startMatching(true); } },
+      'expired':   { icon: '⏳', title: t('edge_expired_t'), desc: t('edge_expired_d'), btn1: t('retry'), act1: () => { closeModal(); navigate('negotiate'); startMatching(true); } },
+      'offline':   { icon: '📶', title: t('edge_offline_t'), desc: t('edge_offline_d'), btn1: t('retry'), act1: () => { closeModal(); showToast('Connexion rétablie ✓'); } },
+      'cancelled': { icon: '⚠️', title: t('edge_cancelled_t'), desc: t('edge_cancelled_d'), btn1: t('retry'), act1: () => { closeModal(); state.tripStage = 'idle'; navigate('negotiate'); startMatching(true); } }
+    }[type];
+
+    openModal(`
+      <div class="col" style="gap:14px;text-align:center;padding:8px 0">
+        <div style="width:66px;height:66px;border-radius:50%;background:var(--danger-soft);display:grid;place-items:center;margin:0 auto;font-size:2rem">${cfg.icon}</div>
+        <h2 class="h1" id="modal-title">${esc(cfg.title)}</h2>
+        <p class="body-sm">${esc(cfg.desc)}</p>
+        <button class="btn btn-primary" id="edg-act1">${esc(cfg.btn1)}</button>
+        <button class="btn btn-ghost" id="edg-home">${t('close')}</button>
+      </div>
+    `, cfg.title);
+
+    $('#edg-act1').onclick = cfg.act1;
+    $('#edg-home').onclick = () => { closeModal(); state.tripStage = 'idle'; navigate('home'); };
+  }
+
+  /* ========================================================================
+     10. MAIN RENDER ORCHESTRATOR
+     ======================================================================== */
+  function render() {
+    applyThemeAndLang();
+    renderNav();
+    renderHUD();
+    renderMap();
+
+    const r = state.route;
+    if (r === 'onboarding') renderOnboarding();
+    else if (r === 'auth') renderAuth('phone');
+    else if (r === 'profile-setup') renderProfileSetup();
+    else if (r === 'home') renderHomeSheet();
+    else if (r === 'search') renderSearch();
+    else if (r === 'route') renderRoutePreview(true);
+    else if (r === 'negotiate') renderNegotiate();
+    else if (r === 'live') renderLiveSheet();
+    else if (r === 'arrival') renderArrival();
+    else if (r === 'history') renderHistory();
+    else if (r === 'safety') renderSafetyCenter();
+    else if (r === 'rewards') renderRewards();
+    else if (r === 'settings') renderSettings();
+    else if (r === 'help') renderHelp();
+
+    // Update Demo Panel active indicators
+    document.querySelectorAll('.demo-btn[data-jump]').forEach(b => {
+      b.classList.toggle('active', b.dataset.jump === r);
+    });
+  }
+
+  /* ========================================================================
+     11. MODE DÉMO CONTROLLER
+     ======================================================================== */
+  function jumpDemo(target) {
+    closeModal();
+    clearAllTimers();
+    state.mapPickMode = false;
+    $('#map-pick-banner').style.display = 'none';
+
+    if (target === 'splash') {
+      const sp = $('#splash-screen');
+      sp.classList.remove('out');
+      state.obStep = 0;
+      navigate('onboarding');
+      setTimeout(() => sp.classList.add('out'), 1250);
+    } else if (target === 'auth') {
+      navigate('auth');
+    } else if (target === 'profile-setup') {
+      navigate('profile-setup');
+    } else if (target === 'home') {
+      state.tripStage = 'idle';
+      state.searchingDrivers = false;
+      navigate('home');
+    } else if (target === 'search') {
+      navigate('search');
+    } else if (target === 'route') {
+      if (!state.dest) state.dest = PLACES[1];
+      navigate('route');
+    } else if (target === 'negotiate') {
+      if (!state.dest) state.dest = PLACES[1];
+      state.searchingDrivers = false;
+      state.offers = [];
+      navigate('negotiate');
+    } else if (target === 'offers') {
+      if (!state.dest) state.dest = PLACES[1];
+      navigate('negotiate');
+      startMatching(true);
+    } else if (target === 'driver-sheet') {
+      if (!state.dest) state.dest = PLACES[1];
+      navigate('negotiate');
+      startMatching(true);
+      setTimeout(() => openDriverSheet(DRIVERS[0], { driver: DRIVERS[0], price: state.proposedPrice }), 180);
+    } else if (target === 'live') {
+      if (!state.dest) state.dest = PLACES[1];
+      state.activeDriver = DRIVERS[0];
+      state.agreedPrice = state.proposedPrice || 26;
+      state.tripStage = 'en_route';
+      state.tripProgress = 0.25;
+      state.tripShared = true;
+      navigate('live');
+      runLiveTripSimulation();
+    } else if (target === 'sos') {
+      if (!state.dest) state.dest = PLACES[1];
+      state.activeDriver = DRIVERS[0];
+      state.tripStage = 'en_route';
+      navigate('live');
+      openSOSModal('hold');
+    } else if (target === 'arrival') {
+      if (!state.dest) state.dest = PLACES[1];
+      state.activeDriver = DRIVERS[0];
+      state.agreedPrice = 24;
+      completeTrip();
+    } else {
+      navigate(target);
+    }
+  }
+
+  document.querySelectorAll('.demo-btn[data-jump]').forEach(b => b.onclick = () => jumpDemo(b.dataset.jump));
+  document.querySelectorAll('.demo-btn[data-edge]').forEach(b => b.onclick = () => {
+    const edge = b.dataset.edge;
+    if (edge === 'checkin') openNightCheckin();
+    else triggerEdgeState(edge);
+  });
+
+  $('#dp-lang').onclick = () => { state.lang = state.lang === 'fr' ? 'ar' : 'fr'; applyThemeAndLang(); render(); };
+  $('#dp-theme').onclick = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyThemeAndLang(); render(); };
+  $('#dp-reset').onclick = () => {
+    Object.keys(localStorage).filter(k => k.startsWith('inext_')).forEach(k => localStorage.removeItem(k));
+    location.reload();
+  };
+
+  $('#mobile-demo-trigger').onclick = () => {
+    openModal(`
+      <div class="col" style="gap:10px">
+        <div class="row-between"><strong class="h2" id="modal-title">Mode démo</strong><button class="chip" id="md-x" style="min-height:40px;padding:0 12px">✕</button></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="chip" data-mj="onboarding">Intro</button>
+          <button class="chip" data-mj="auth">Auth + OTP</button>
+          <button class="chip" data-mj="offers">Offres Live</button>
+          <button class="chip" data-mj="live">Course Active</button>
+          <button class="chip" data-mj="sos">Flux SOS</button>
+          <button class="chip" data-mj="arrival">Arrivée</button>
+        </div>
+        <button class="btn btn-success" id="md-checkin">🌙 Check-in « Tout va bien ? »</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="chip" data-me="no-driver">Aucun conducteur</button>
+          <button class="chip" data-me="expired">Offre expirée</button>
+          <button class="chip" data-me="offline">Hors ligne</button>
+          <button class="chip" data-me="cancelled">Annulée</button>
+        </div>
+      </div>
+    `, 'Mode démo');
+    $('#md-x').onclick = closeModal;
+    $('#modal-sheet').querySelectorAll('[data-mj]').forEach(b => b.onclick = () => jumpDemo(b.dataset.mj));
+    $('#modal-sheet').querySelectorAll('[data-me]').forEach(b => b.onclick = () => { closeModal(); triggerEdgeState(b.dataset.me); });
+    $('#md-checkin').onclick = () => { closeModal(); openNightCheckin(); };
+  };
+
+  /* ========================================================================
+     12. PWA OFFLINE CACHE BOOTSTRAP & INIT
+     ======================================================================== */
+  try {
+    if ('caches' in window && location.protocol.startsWith('http')) {
+      caches.open('indrive-next-v1').then(c => c.add(location.href)).catch(() => {});
+    }
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  } catch (_) {}
+
+  window.addEventListener('offline', () => triggerEdgeState('offline'));
+
+  // Boot app & dismiss Splash smoothly
+  render();
+  setTimeout(() => {
+    const sp = $('#splash-screen');
+    if (sp) sp.classList.add('out');
+  }, 1250);
+})();
+</script>
+</body>
+</html>
