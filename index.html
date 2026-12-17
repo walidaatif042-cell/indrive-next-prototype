@@ -2427,6 +2427,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     }
     activeDriverRouteController = null;
     clearDriverApproachLayers();
+    driverApproachPath = [];
     driverMotionMetrics = null;
     driverMotionStartedAt = 0;
     driverMotionDurationMs = 0;
@@ -2513,7 +2514,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       updateLiveStatusUI();
       return false;
     }
-    clearDriverApproachLayers();
+    if (phase !== 'approaching') clearDriverApproachLayers();
     driverMotionMetrics = metrics;
     driverMotionPhase = phase;
     driverMotionStartedAt = Date.now();
@@ -4013,7 +4014,6 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
         if (arrived) {
           state.tripProgress = 1;
           state.tripStage = 'arrived_pickup';
-          state.driverMotionPhase = 'arrived';
           driverMotionPhase = 'idle';
           driverMotionMetrics = null;
           clearDriverApproachLayers();
