@@ -3281,6 +3281,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       state.searchQuery = '';
       renderSearch();
     });
+    $('#srch-q').oninput = event => { state.searchQuery = event.target.value; drawResults(); };
     $('#srch-q').onkeydown = event => { if (event.key === 'Enter') runGeocodeSearch(); };
     $('#srch-search-btn').onclick = runGeocodeSearch;
     $('#srch-gps')?.addEventListener('click', () => locateUserOnMap());
