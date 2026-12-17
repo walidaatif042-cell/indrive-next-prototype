@@ -2192,11 +2192,11 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     openModal(
       '<div class="col" style="gap:12px">' +
         '<div class="row-between"><h2 class="h2" id="modal-title">Activer la vue satellite</h2><button class="chip" id="map-key-close" style="min-height:40px">✕</button></div>' +
-        '<p class="body-sm">Créez une clé gratuite ArcGIS Location Platform avec le privilège basemaps, puis collez-la ici. Votre clé reste enregistrée sur cet appareil et n’est pas ajoutée au dépôt GitHub.</p>' +
+        '<p class="body-sm">Créez une clé gratuite ArcGIS Location Platform avec le privilège premium:user:basemaps, puis collez-la ici. Votre clé reste enregistrée sur cet appareil et n’est pas ajoutée au dépôt GitHub.</p>' +
         '<a class="caption" href="https://location.arcgis.com/">Créer un compte / une clé ArcGIS ↗</a>' +
         '<input class="input-box" id="map-api-key-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Collez votre clé API ArcGIS">' +
         '<button class="btn btn-primary" id="map-key-save">Enregistrer et activer le satellite</button>' +
-        '<p class="caption">Le plan OpenStreetMap reste disponible sans clé. Le niveau gratuit ArcGIS couvre 2 millions de tuiles basemap par mois ; l’utilisation au-delà peut être facturée. Limitez votre clé à ce site et au service basemap.</p>' +
+        '<p class="caption">Le plan OpenStreetMap reste disponible sans clé. Le niveau gratuit ArcGIS couvre 2 millions de tuiles basemap par mois ; l’utilisation au-delà peut être facturée. Limitez la clé au domaine walidaatif042-cell.github.io et au privilège basemap. Une clé client reste visible dans le navigateur : ne lui accordez aucun autre privilège.</p>' +
       '</div>',
       'Configuration de la carte'
     );
