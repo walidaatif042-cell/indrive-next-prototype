@@ -78,3 +78,11 @@ Policies: [Esri terms](https://www.esri.com/en-us/legal/terms/web-site-service) 
 - Address search/reverse geocoding uses explicit user actions and is throttled to at most one request per second. The public Nominatim service does not permit client-side autocomplete; do not turn the search button into an autocomplete API.
 
 Routing: [OSRM HTTP API](https://project-osrm.org/docs/v26.5.0/http) · [OSRM demo-server policy discussion](https://github.com/Project-OSRM/osrm-backend/issues/7172) · [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) · [OpenStreetMap attribution](https://www.openstreetmap.org/copyright)
+
+
+## Animated driver movement (prototype simulation)
+
+- After an offer is accepted, the demo creates a nearby sample driver start point and requests a drivable road route to the selected pickup. A car marker animates along the returned road geometry.
+- After the user confirms boarding, the same marker animates along the selected pickup-to-destination driving route. The driver route and marker are removed when the trip is completed or cancelled.
+- Driver starting coordinates and movement are simulated sample data. This is not real-time driver tracking: a real version requires a driver application, a backend to receive GPS updates with permission, and a secure location stream to the passenger app.
+- OSRM road geometry comes from OpenStreetMap-based routing data and its public demo server has no uptime guarantee and is restricted to reasonable non-commercial use, max. one request per second.
