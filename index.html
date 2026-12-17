@@ -2015,6 +2015,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       try { history.pushState({ route }, '', '#' + route); } catch (_) {}
     }
     render();
+    if (route === 'home') requestStartupGps();
   }
 
   window.addEventListener('popstate', e => {
@@ -2629,6 +2630,13 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     } else {
       selectDestination(point);
     }
+  }
+
+  let startupGpsRequested = false;
+  function requestStartupGps() {
+    if (startupGpsRequested || state.pickupSource !== 'gps' || hasKnownPickup() || !navigator.geolocation) return;
+    startupGpsRequested = true;
+    setTimeout(() => locateUserOnMap({ silent: true }), 1200);
   }
 
   function locateUserOnMap(options = {}) {
@@ -3380,6 +3388,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
           <div class="caption">${label('Axes principaux : ', 'الطرق الرئيسية: ')}${esc(route.legs[0].summary)}</div>
         ` : ''}
         <div class="caption">${label('Temps estimé selon les données routières, sans trafic en direct.', 'المدة تقديرية حسب بيانات الطرق، دون حركة مرور مباشرة.')}</div>
+        <div class="caption">Routing: OSRM · Road data © OpenStreetMap contributors.</div>
 
         <div class="chip-scroll">
           ${TIERS.map((trItem, idx) => {
@@ -4726,9 +4735,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
 
   // Boot app & dismiss Splash smoothly
   render();
-  if (state.pickupSource === 'gps' && !hasKnownPickup()) {
-    setTimeout(() => locateUserOnMap({ silent: true }), 1600);
-  }
+  if (state.route === 'home') requestStartupGps();
   setTimeout(() => {
     const sp = $('#splash-screen');
     if (sp) sp.classList.add('out');
