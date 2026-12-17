@@ -1163,6 +1163,9 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
 #real-map .leaflet-control-zoom-out { border-radius:0 0 13px 13px; }
 .leaflet-container { font-family:var(--font-sans); }
 #real-map .leaflet-top.leaflet-right { top:58px; right:8px; }
+#real-map .leaflet-top.leaflet-left { top:104px; left:8px; }
+.sheet-wrap { transition:height .38s var(--spring), transform .38s var(--spring), opacity .25s ease; }
+#real-map .leaflet-top.leaflet-right { top:58px; right:8px; }
 #real-map .leaflet-control-attribution { max-width:190px; text-align:right; }
 .leaflet-marker-icon { filter:drop-shadow(0 4px 8px rgba(0,0,0,.38)); }
 .map-pin { width:34px; height:34px; border-radius:50% 50% 50% 8px; transform:rotate(-45deg); display:grid; place-items:center; border:3px solid #fff; box-shadow:0 4px 14px rgba(0,0,0,.35); }
@@ -2246,7 +2249,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       minZoom: 5,
       maxZoom: 19
     }).setView(currentPickupLatLng(), 14);
-    L.control.attribution({ position: 'topright', prefix: false }).addTo(realMap);
+    L.control.attribution({ position: 'topleft', prefix: false }).addTo(realMap);
 
     // Authenticated ArcGIS Location Platform basemap services; free monthly allowance applies.
     const apiKey = getArcgisApiKey();
@@ -2270,7 +2273,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       streetTiles.addTo(realMap);
     }
 
-    L.control.zoom({ position: 'bottomright' }).addTo(realMap);
+    L.control.zoom({ position: 'topright' }).addTo(realMap);
     pickupLeafletMarker = L.marker(currentPickupLatLng(), { icon: mapPinIcon('pickup'), keyboard: false })
       .addTo(realMap).bindPopup('Point de départ · Démo');
 
