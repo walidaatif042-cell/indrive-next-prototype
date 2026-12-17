@@ -2554,10 +2554,10 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     const pickup = currentPickupLatLng();
     const driverIndex = Math.max(0, Number(String(state.activeDriver.id || 'd1').replace(/\D/g, '')) - 1) % 4;
     const offsets = [
-      [0.0085, -0.0080],
-      [-0.0075, -0.0090],
-      [0.0045, 0.0110],
-      [-0.0100, 0.0045]
+      [0.0040, 0.0040],
+      [-0.0040, 0.0045],
+      [0.0060, 0.0025],
+      [-0.0060, 0.0025]
     ];
     const origin = [pickup[0] + offsets[driverIndex][0], pickup[1] + offsets[driverIndex][1]];
     const controller = new AbortController();
@@ -4015,6 +4015,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
         if (arrived) {
           state.tripProgress = 1;
           state.tripStage = 'arrived_pickup';
+          state.driverMotionStatus = 'arrived';
           driverMotionPhase = 'idle';
           driverMotionMetrics = null;
           clearDriverApproachLayers();
@@ -4025,6 +4026,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
           buzz([40, 40, 40]);
           showToast('🚗 ' + state.activeDriver.name + ' ' + t('live_arrived_pickup'));
           renderLiveSheet();
+          updateLiveStatusUI();
         }
       } else if (state.tripStage === 'en_route') {
         if (driverMotionPhase !== 'en_route' || !driverMotionMetrics) return;
@@ -4092,6 +4094,9 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
         </div>
 
         <div id="driver-motion-note" class="caption" style="color:var(--text-secondary)">🚗 Position et déplacement simulés sur les routes.</div>
+        ${state.tripStage === 'approaching' && state.driverMotionStatus === 'unavailable'
+          ? '<button class="btn btn-secondary" id="retry-driver-motion">Réessayer le trajet du conducteur</button>'
+          : ''}
         <div style="height:6px;background:var(--bg-elevated);border-radius:6px;overflow:hidden">
           <div id="live-progress-bar" style="height:100%;width:${state.tripStage === 'en_route' ? '35%' : '15%'};background:var(--lime);transition:width .3s"></div>
         </div>
@@ -4138,6 +4143,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     $('#act-share').onclick = openShareModal;
     $('#act-call').onclick = () => { buzz(10); showToast(t('chat_sim_note')); };
     $('#act-sos').onclick = openSOSModal;
+    $('#retry-driver-motion')?.addEventListener('click', () => startDriverApproachSimulation());
     const cancelBtn = $('#act-cancel-ride');
     if (cancelBtn) cancelBtn.onclick = () => triggerEdgeState('cancelled');
     const startBtn = $('#start-enroute');
