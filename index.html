@@ -2184,6 +2184,35 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
   let lastReverseGeocodeAt = 0;
   let reverseGeocodeQueue = Promise.resolve();
 
+  function getArcgisApiKey() {
+    try { return localStorage.getItem('indrive_arcgis_api_key') || ''; } catch (_) { return ''; }
+  }
+
+  function openMapAccessModal() {
+    openModal(
+      '<div class="col" style="gap:12px">' +
+        '<div class="row-between"><h2 class="h2" id="modal-title">Activer la vue satellite</h2><button class="chip" id="map-key-close" style="min-height:40px">✕</button></div>' +
+        '<p class="body-sm">Créez une clé gratuite ArcGIS Location Platform avec le privilège basemaps, puis collez-la ici. Votre clé reste enregistrée sur cet appareil et n’est pas ajoutée au dépôt GitHub.</p>' +
+        '<a class="caption" href="https://location.arcgis.com/">Créer un compte / une clé ArcGIS ↗</a>' +
+        '<input class="input-box" id="map-api-key-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Collez votre clé API ArcGIS">' +
+        '<button class="btn btn-primary" id="map-key-save">Enregistrer et activer le satellite</button>' +
+        '<p class="caption">Le plan OpenStreetMap reste disponible sans clé. Le niveau gratuit ArcGIS couvre 2 millions de tuiles basemap par mois ; l’utilisation au-delà peut être facturée. Limitez votre clé à ce site et au service basemap.</p>' +
+      '</div>',
+      'Configuration de la carte'
+    );
+    $('#map-key-close').onclick = closeModal;
+    $('#map-key-save').onclick = () => {
+      const key = $('#map-api-key-input').value.trim();
+      if (!key) { showToast('Veuillez saisir une clé API.'); return; }
+      try { localStorage.setItem('indrive_arcgis_api_key', key); }
+      catch (_) { showToast('Impossible de mémoriser la clé sur cet appareil.'); return; }
+      closeModal();
+      setMapStyle('satellite');
+      showToast('Clé enregistrée sur cet appareil.');
+    };
+  }
+
+
   function haversineKm(aLat, aLng, bLat, bLng) {
     const rad = n => n * Math.PI / 180;
     const dLat = rad(bLat - aLat), dLng = rad(bLng - aLng);
@@ -2219,17 +2248,19 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     }).setView(currentPickupLatLng(), 14);
     L.control.attribution({ position: 'topright', prefix: false }).addTo(realMap);
 
-    // Esri World Imagery is used for this non-commercial concept prototype, with attribution.
+    // Authenticated ArcGIS Location Platform basemap services; free monthly allowance applies.
+    const apiKey = getArcgisApiKey();
+    const tokenQuery = apiKey ? '?token=' + encodeURIComponent(apiKey) : '';
     satelliteTiles = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 19, attribution: 'Sources: Esri, DigitalGlobe, GeoEye, i-cubed, USDA FSA, USGS, AEX, Getmapping, Aerogrid, IGN, IGP, swisstopo, and the GIS User Community' }
+      'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' + tokenQuery,
+      { maxZoom: 19, attribution: 'Powered by Esri | Sources: Esri, Maxar, Earthstar Geographics, and the GIS User Community' }
     );
     satelliteLabels = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+      'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}' + tokenQuery,
       { maxZoom: 19, opacity: 0.95, attribution: 'Labels & boundaries © Esri' }
     );
     satelliteRoads = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+      'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Transportation/MapServer/tile/{z}/{y}/{x}' + tokenQuery,
       { maxZoom: 19, opacity: 0.9, attribution: 'Transportation reference © Esri' }
     );
     streetTiles = L.tileLayer(
@@ -2237,8 +2268,12 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>' }
     );
 
-    if (state.mapStyle === 'street') streetTiles.addTo(realMap);
-    else { satelliteTiles.addTo(realMap); satelliteLabels.addTo(realMap); satelliteRoads.addTo(realMap); }
+    if (state.mapStyle === 'satellite' && apiKey) {
+      satelliteTiles.addTo(realMap); satelliteLabels.addTo(realMap); satelliteRoads.addTo(realMap);
+    } else {
+      state.mapStyle = 'street';
+      streetTiles.addTo(realMap);
+    }
 
     L.control.zoom({ position: 'bottomright' }).addTo(realMap);
     pickupLeafletMarker = L.marker(currentPickupLatLng(), { icon: mapPinIcon('pickup'), keyboard: false })
@@ -2257,13 +2292,18 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
   function syncMapStyleButton() {
     const btn = $('#hud-map-style');
     if (!btn) return;
-    btn.textContent = state.mapStyle === 'satellite' ? 'SAT' : 'PLAN';
-    btn.setAttribute('aria-label', state.mapStyle === 'satellite' ? 'Afficher le plan routier' : 'Afficher la vue satellite');
-    btn.title = state.mapStyle === 'satellite' ? 'Passer au plan routier' : 'Passer au satellite';
+    const satelliteActive = !!(realMap && satelliteTiles && realMap.hasLayer(satelliteTiles));
+    btn.textContent = satelliteActive ? 'PLAN' : 'SAT';
+    btn.setAttribute('aria-label', satelliteActive ? 'Afficher le plan routier' : 'Afficher la vue satellite');
+    btn.title = satelliteActive ? 'Passer au plan routier' : 'Passer au satellite';
   }
 
   function setMapStyle(style) {
     if (!realMap) return;
+    if (style === 'satellite' && !getArcgisApiKey()) {
+      openMapAccessModal();
+      return;
+    }
     state.mapStyle = style === 'street' ? 'street' : 'satellite';
     lsSet('mapStyle', state.mapStyle);
     if (state.mapStyle === 'street') {
@@ -2513,8 +2553,10 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     };
     $('#hud-map-style').onclick = () => {
       buzz(8);
-      setMapStyle(state.mapStyle === 'satellite' ? 'street' : 'satellite');
-      showToast(state.mapStyle === 'satellite' ? 'Vue satellite Esri' : 'Plan routier OpenStreetMap');
+      const isSatellite = !!(realMap && satelliteTiles && realMap.hasLayer(satelliteTiles));
+      setMapStyle(isSatellite ? 'street' : 'satellite');
+      if (isSatellite) showToast('Plan routier OpenStreetMap');
+      else if (getArcgisApiKey()) showToast('Vue satellite Esri');
     };
     const sosFab = $('#hud-sos');
     sosFab.style.display = state.route === 'live' ? 'grid' : 'none';
