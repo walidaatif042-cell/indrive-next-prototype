@@ -2120,11 +2120,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
         <circle cx="${p.x}" cy="${p.y}" r="42" fill="none" stroke="var(--lime)" stroke-width="1.5" class="radar-ring r3"/>
       ` : ''}
 
-      <!-- Route Line -->
-      ${routePath ? `
-        <path d="${routePath}" fill="none" stroke="#0E0E0E" stroke-width="9" stroke-linecap="round" stroke-opacity="0.55"/>
-        <path d="${routePath}" fill="none" stroke="var(--lime)" stroke-width="4.5" stroke-linecap="round" class="${state.route === 'route' || state.route === 'negotiate' ? 'route-draw' : ''}"/>
-      ` : ''}
+      <!-- No straight-line fallback: only the road-routing engine may draw a driving route. -->
 
       <!-- Nearby Moving Drivers (when idle / searching) -->
       ${state.tripStage === 'idle' ? simDrivers.map(dr => `
