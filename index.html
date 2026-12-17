@@ -11,8 +11,9 @@
 <meta name="description" content="inDrive Next Maroc — prototype conceptuel de mobilité urbaine. Toutes les courses et interactions sont simulées.">
 <title>inDrive Next · Maroc</title>
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='116' fill='%230E0E0E'/%3E%3Cpath d='M256 74L402 134V248C402 344 340 418 256 448C172 418 110 344 110 248V134L256 74Z' fill='%231B1B1B' stroke='%23C1F11D' stroke-width='20'/%3E%3Cpath d='M196 278L256 176L316 278H276V334H236V278H196Z' fill='%23C1F11D'/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <style>
 /* ==========================================================================
    1. DESIGN TOKENS & THEME VARIABLES
@@ -1142,6 +1143,72 @@ html[dir="rtl"] .chat-msg.them { border-bottom-left-radius: 18px; border-bottom-
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==========================================================================
+   13. REAL MOROCCO MAP, SAFE AREAS & BETTER BOTTOM-SHEET UX
+   ========================================================================== */
+html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscroll-behavior:none; }
+.stage { height:100vh; height:100dvh; }
+.phone-screen { height:100%; min-height:0; padding-top:env(safe-area-inset-top, 0px); }
+.app-body { min-height:0; }
+.map-layer { inset:calc(-1 * env(safe-area-inset-top, 0px)) 0 0; }
+#real-map { display:none; position:absolute; inset:0; width:100%; height:100%; background:#121a20; z-index:1; touch-action:pan-x pan-y; }
+.map-layer.map-ready #real-map { display:block; }
+.map-layer.map-ready .map-svg { display:none; }
+#real-map .leaflet-control-attribution { font-size:9px; line-height:1.25; padding:2px 5px; background:rgba(8,10,12,.72); color:#f0f0f0; border-radius:7px 0 0 0; }
+#real-map .leaflet-control-attribution a { color:#d5f778; }
+#real-map .leaflet-control-zoom { border:0; box-shadow:0 5px 16px rgba(0,0,0,.28); margin-right:12px; margin-bottom:14px; }
+#real-map .leaflet-control-zoom a { width:40px; height:40px; line-height:38px; background:rgba(20,22,24,.92); color:#fff; border:1px solid rgba(255,255,255,.14); }
+#real-map .leaflet-control-zoom-in { border-radius:13px 13px 0 0; }
+#real-map .leaflet-control-zoom-out { border-radius:0 0 13px 13px; }
+.leaflet-container { font-family:var(--font-sans); }
+#real-map .leaflet-top.leaflet-right { top:58px; right:8px; }
+#real-map .leaflet-control-attribution { max-width:190px; text-align:right; }
+.leaflet-marker-icon { filter:drop-shadow(0 4px 8px rgba(0,0,0,.38)); }
+.map-pin { width:34px; height:34px; border-radius:50% 50% 50% 8px; transform:rotate(-45deg); display:grid; place-items:center; border:3px solid #fff; box-shadow:0 4px 14px rgba(0,0,0,.35); }
+.map-pin span { transform:rotate(45deg); font-size:14px; font-weight:900; color:#10130b; }
+.map-pin.destination { background:#c1f11d; }
+.map-pin.pickup { background:#23d5a0; }
+.map-style-btn { width:50px; border-radius:16px; font-size:.67rem; font-weight:900; letter-spacing:.04em; color:var(--lime); }
+
+/* Native iPhone safe-area handling: content starts below the status bar; map bleeds behind it. */
+.map-hud { padding-top:8px; }
+.screen-layer.full-cover { inset:calc(-1 * var(--safe-t)) 0 0 0; padding-top:calc(var(--safe-t) + 14px); padding-bottom:calc(18px + var(--safe-b)); }
+.toast { top:calc(env(safe-area-inset-top, 0px) + 12px); }
+.splash-screen { inset:calc(-1 * var(--safe-t)) 0 0 0; }
+.bottom-nav { padding-bottom:calc(var(--safe-b) + 8px); }
+
+/* Three deliberate sheet positions; the collapsed state keeps the map usable. */
+.sheet-wrap { height:64%; max-height:80%; overflow:hidden; will-change:height; }
+.sheet-wrap.sheet-collapsed { height:184px; max-height:184px; }
+.sheet-wrap.sheet-medium { height:58%; max-height:78%; }
+.sheet-wrap.sheet-expanded { height:calc(100% - 18px); max-height:calc(100% - 18px); }
+.sheet-wrap.sheet-collapsed #sheet-content > .col > :nth-child(n+3) { display:none !important; }
+.sheet-drag-zone { height:34px; min-height:34px; display:flex; align-items:center; justify-content:center; flex-shrink:0; cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; }
+.sheet-drag-zone:active { cursor:grabbing; }
+.sheet-drag-zone .drag-handle { width:44px; height:5px; margin:0; border-radius:999px; background:rgba(150,150,150,.58); }
+.sheet-scroll { flex:1; min-height:0; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding-top:6px; padding-bottom:calc(18px + var(--safe-b)); }
+.sheet-wrap.full-navless { height:76%; max-height:88%; padding-bottom:calc(10px + var(--safe-b)); }
+.sheet-wrap.full-navless.sheet-expanded { height:calc(100% - 12px); max-height:calc(100% - 12px); }
+
+@media (max-width:740px) {
+  .phone-bezel { height:100vh; height:100dvh; }
+  .phone-screen { border-radius:0; }
+  .map-hud { gap:6px; padding-left:12px; padding-right:12px; }
+  .shield-pill { min-height:40px; padding:6px 10px; font-size:.72rem; }
+  .hud-actions { gap:6px; }
+  .fab-sm { width:42px; height:42px; }
+  .map-style-btn { width:46px; }
+  .sheet-wrap.sheet-collapsed { height:184px; max-height:184px; }
+  .bottom-nav { min-height:calc(70px + var(--safe-b)); }
+}
+@media (max-height:700px) and (max-width:740px) {
+  .sheet-wrap.sheet-collapsed { height:168px; max-height:168px; }
+  .sheet-wrap.sheet-medium { height:64%; }
+  .map-hud { padding-top:5px; }
+  .bottom-nav { height:calc(64px + var(--safe-b)); }
+}
+
 </style>
 </head>
 <body>
@@ -1165,7 +1232,8 @@ html[dir="rtl"] .chat-msg.them { border-bottom-left-radius: 18px; border-bottom-
 
       <div class="app-body" id="app-body">
         <!-- Interactive Simulated SVG City Map -->
-        <div class="map-layer" id="map-layer" role="region" aria-label="Carte interactive de la ville">
+        <div class="map-layer" id="map-layer" role="region" aria-label="Carte interactive du Maroc">
+          <div id="real-map" aria-label="Carte satellite interactive du Maroc"></div>
           <svg id="city-svg" class="map-svg" viewBox="0 0 390 620" preserveAspectRatio="xMidYMid slice"></svg>
           <div class="map-pick-banner" id="map-pick-banner" style="display:none">
             <span id="map-pick-text">Touchez la carte pour choisir</span>
@@ -1181,6 +1249,7 @@ html[dir="rtl"] .chat-msg.them { border-bottom-left-radius: 18px; border-bottom-
           </button>
           <div class="hud-actions">
             <button class="fab-sm" id="hud-night" aria-label="Mode nuit">🌙</button>
+            <button class="fab-sm map-style-btn" id="hud-map-style" aria-label="Basculer la carte satellite ou plan" title="Satellite / Plan">SAT</button>
             <button class="fab-sm" id="hud-locate" aria-label="Recentrer sur ma position">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
             </button>
@@ -1190,7 +1259,9 @@ html[dir="rtl"] .chat-msg.them { border-bottom-left-radius: 18px; border-bottom-
 
         <!-- Dynamic Bottom Sheet (Home, Route Preview, Negotiation, Live Trip) -->
         <section class="sheet-wrap" id="bottom-sheet" aria-live="polite">
-          <div class="drag-handle" aria-hidden="true"></div>
+          <div class="sheet-drag-zone" id="sheet-drag-zone" role="button" tabindex="0" aria-label="Faire glisser la fiche ou toucher pour la développer">
+            <div class="drag-handle" aria-hidden="true"></div>
+          </div>
           <div class="sheet-scroll" id="sheet-content"></div>
         </section>
 
@@ -1291,6 +1362,7 @@ html[dir="rtl"] .chat-msg.them { border-bottom-left-radius: 18px; border-bottom-
   </aside>
 </div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
 (function() {
   'use strict';
@@ -1806,6 +1878,7 @@ html[dir="rtl"] .chat-msg.them { border-bottom-left-radius: 18px; border-bottom-
   const state = {
     lang: lsGet('lang', 'fr'),
     theme: lsGet('theme', 'dark'),
+    mapStyle: lsGet('mapStyle', 'satellite'),
     nightAtmosphere: lsGet('night', true),
     route: lsGet('seenIntro', false) ? 'home' : 'onboarding',
     activeTab: 'home',
@@ -1836,7 +1909,7 @@ html[dir="rtl"] .chat-msg.them { border-bottom-left-radius: 18px; border-bottom-
     history: lsGet('history', DEFAULT_HISTORY),
 
     // Trip flow state
-    pickup: { fr: 'Ma position · Gauthier', ar: 'موقعي · غوتييه', x: 195, y: 310 },
+    pickup: { fr: 'Ma position · Gauthier', ar: 'موقعي · غوتييه', x: 195, y: 310, lat: 33.5882, lng: -7.6346 },
     dest: null,
     tierIdx: 0,
     proposedPrice: 26,
@@ -2072,9 +2145,235 @@ html[dir="rtl"] .chat-msg.them { border-bottom-left-radius: 18px; border-bottom-
         </g>
       ` : ''}
     `;
+
+    if (window.L) {
+      initRealMap();
+      syncRealMap();
+    }
   }
 
-  // Click on map to pick destination when in map-pick mode
+  /* ========================================================================
+     6B. REAL MAP ENGINE — LEAFLET + ESRI SATELLITE / OSM STREET MAP
+     ======================================================================== */
+  const MAP_CITY_COORDS = {
+    Casablanca: [33.5731, -7.5898],
+    Rabat: [34.0209, -6.8416],
+    Marrakech: [31.6295, -7.9811],
+    Tanger: [35.7595, -5.8340],
+    Fès: [34.0331, -5.0003],
+    Agadir: [30.4278, -9.5981]
+  };
+  const MAP_PLACE_COORDS = {
+    c1:[33.5445,-7.6640], c2:[33.5992,-7.6127], c3:[33.5972,-7.5898],
+    c4:[33.5887,-7.6353], c5:[33.6008,-7.6688], c6:[33.5765,-7.7075], c7:[33.5421,-7.6472],
+    r1:[33.9962,-6.8513], r2:[34.0040,-6.8490], r3:[34.0243,-6.8220], r4:[33.9638,-6.8330],
+    m1:[31.6380,-8.0120], m2:[31.6290,-8.0180], m3:[31.6480,-8.0250], m4:[31.6258,-7.9890],
+    t1:[35.7733,-5.7999], t2:[35.7846,-5.7742], t3:[35.7530,-5.8460],
+    f1:[34.0430,-4.9950], f2:[34.0360,-4.9790],
+    a1:[30.4220,-9.6120], a2:[30.4060,-9.5540]
+  };
+
+  let realMap = null;
+  let satelliteTiles = null;
+  let satelliteLabels = null;
+  let satelliteRoads = null;
+  let streetTiles = null;
+  let pickupLeafletMarker = null;
+  let destinationLeafletMarker = null;
+  let previewRouteLine = null;
+  let lastReverseGeocodeAt = 0;
+  let reverseGeocodeQueue = Promise.resolve();
+
+  function haversineKm(aLat, aLng, bLat, bLng) {
+    const rad = n => n * Math.PI / 180;
+    const dLat = rad(bLat - aLat), dLng = rad(bLng - aLng);
+    const v = Math.sin(dLat/2)**2 + Math.cos(rad(aLat))*Math.cos(rad(bLat))*Math.sin(dLng/2)**2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(v), Math.sqrt(1-v));
+  }
+
+  function mapPinIcon(kind) {
+    const symbol = kind === 'pickup' ? '●' : '✓';
+    return L.divIcon({
+      className: 'indrive-map-pin-wrap',
+      html: `<div class="map-pin ${kind}"><span>${symbol}</span></div>`,
+      iconSize: [36, 42], iconAnchor: [18, 36], popupAnchor: [0, -34]
+    });
+  }
+
+  function currentPickupLatLng() {
+    const center = MAP_CITY_COORDS[state.user.city] || MAP_CITY_COORDS.Casablanca;
+    return [Number(state.pickup.lat ?? center[0]), Number(state.pickup.lng ?? center[1])];
+  }
+
+  function initRealMap() {
+    if (realMap || !window.L || !$('#real-map')) return;
+    realMap = L.map('real-map', {
+      zoomControl: false,
+      attributionControl: false,
+      scrollWheelZoom: true,
+      doubleClickZoom: true,
+      preferCanvas: true,
+      zoomSnap: 0.5,
+      minZoom: 5,
+      maxZoom: 19
+    }).setView(currentPickupLatLng(), 14);
+    L.control.attribution({ position: 'topright', prefix: false }).addTo(realMap);
+
+    // Esri World Imagery is used for this non-commercial concept prototype, with attribution.
+    satelliteTiles = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, attribution: 'Sources: Esri, DigitalGlobe, GeoEye, i-cubed, USDA FSA, USGS, AEX, Getmapping, Aerogrid, IGN, IGP, swisstopo, and the GIS User Community' }
+    );
+    satelliteLabels = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, opacity: 0.95, attribution: 'Labels & boundaries © Esri' }
+    );
+    satelliteRoads = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, opacity: 0.9, attribution: 'Transportation reference © Esri' }
+    );
+    streetTiles = L.tileLayer(
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>' }
+    );
+
+    if (state.mapStyle === 'street') streetTiles.addTo(realMap);
+    else { satelliteTiles.addTo(realMap); satelliteLabels.addTo(realMap); satelliteRoads.addTo(realMap); }
+
+    L.control.zoom({ position: 'bottomright' }).addTo(realMap);
+    pickupLeafletMarker = L.marker(currentPickupLatLng(), { icon: mapPinIcon('pickup'), keyboard: false })
+      .addTo(realMap).bindPopup('Point de départ · Démo');
+
+    realMap.on('click', async event => {
+      if (state.route !== 'home' && !state.mapPickMode) return;
+      await chooseDestinationOnRealMap(event.latlng);
+    });
+    realMap.whenReady(() => setTimeout(() => realMap && realMap.invalidateSize(), 120));
+    $('#map-layer').classList.add('map-ready');
+    syncMapStyleButton();
+    setTimeout(() => realMap && realMap.invalidateSize(), 350);
+  }
+
+  function syncMapStyleButton() {
+    const btn = $('#hud-map-style');
+    if (!btn) return;
+    btn.textContent = state.mapStyle === 'satellite' ? 'SAT' : 'PLAN';
+    btn.setAttribute('aria-label', state.mapStyle === 'satellite' ? 'Afficher le plan routier' : 'Afficher la vue satellite');
+    btn.title = state.mapStyle === 'satellite' ? 'Passer au plan routier' : 'Passer au satellite';
+  }
+
+  function setMapStyle(style) {
+    if (!realMap) return;
+    state.mapStyle = style === 'street' ? 'street' : 'satellite';
+    lsSet('mapStyle', state.mapStyle);
+    if (state.mapStyle === 'street') {
+      if (realMap.hasLayer(satelliteTiles)) realMap.removeLayer(satelliteTiles);
+      if (realMap.hasLayer(satelliteLabels)) realMap.removeLayer(satelliteLabels);
+      if (realMap.hasLayer(satelliteRoads)) realMap.removeLayer(satelliteRoads);
+      streetTiles.addTo(realMap);
+    } else {
+      if (realMap.hasLayer(streetTiles)) realMap.removeLayer(streetTiles);
+      satelliteTiles.addTo(realMap);
+      satelliteLabels.addTo(realMap);
+      satelliteRoads.addTo(realMap);
+    }
+    syncMapStyleButton();
+    setTimeout(() => realMap && realMap.invalidateSize(), 100);
+  }
+
+  function syncRealMap() {
+    if (!realMap || !window.L) return;
+    const pickup = currentPickupLatLng();
+    if (pickupLeafletMarker) pickupLeafletMarker.setLatLng(pickup);
+    if (state.dest && Number.isFinite(Number(state.dest.lat)) && Number.isFinite(Number(state.dest.lng))) {
+      const dest = [Number(state.dest.lat), Number(state.dest.lng)];
+      if (!destinationLeafletMarker) {
+        destinationLeafletMarker = L.marker(dest, { icon: mapPinIcon('destination'), keyboard: false }).addTo(realMap);
+      } else destinationLeafletMarker.setLatLng(dest);
+      destinationLeafletMarker.bindPopup(`<strong>${esc(locName(state.dest))}</strong><br><span>${state.dest.kmBase.toFixed(1)} km estimés</span>`);
+      if (!previewRouteLine) previewRouteLine = L.polyline([pickup, dest], { color: '#C1F11D', weight: 5, opacity: .95, dashArray: '9 9', lineCap: 'round' }).addTo(realMap);
+      else previewRouteLine.setLatLngs([pickup, dest]);
+      if (state.route === 'route' || state.route === 'negotiate' || state.route === 'live') {
+        const bounds = L.latLngBounds([pickup, dest]);
+        realMap.fitBounds(bounds, { paddingTopLeft: [34, 90], paddingBottomRight: [34, 190], maxZoom: 15, animate: true });
+      }
+    } else {
+      if (destinationLeafletMarker) { realMap.removeLayer(destinationLeafletMarker); destinationLeafletMarker = null; }
+      if (previewRouteLine) { realMap.removeLayer(previewRouteLine); previewRouteLine = null; }
+      if (state.route === 'home') realMap.setView(pickup, Math.max(realMap.getZoom(), 13), { animate: true });
+    }
+    syncMapStyleButton();
+  }
+
+  async function reverseGeocodeOneTap(lat, lng) {
+    // Only deliberate map taps call Nominatim; requests are throttled to <= 1 request/sec.
+    const task = async () => {
+      const wait = Math.max(0, 1050 - (Date.now() - lastReverseGeocodeAt));
+      if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+      lastReverseGeocodeAt = Date.now();
+      const language = state.lang === 'ar' ? 'ar' : 'fr';
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1&accept-language=${language}`;
+      const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (!response.ok) throw new Error(`Geocoding HTTP ${response.status}`);
+      const data = await response.json();
+      const a = data.address || {};
+      const locality = a.city || a.town || a.village || a.municipality || a.county || '';
+      const road = a.road || a.pedestrian || a.neighbourhood || a.suburb || data.name || '';
+      const district = a.suburb || a.city_district || a.neighbourhood || '';
+      const parts = [...new Set([road, district, locality].filter(Boolean))];
+      return parts.join(' · ') || data.display_name?.split(',').slice(0, 3).join(' · ') || '';
+    };
+    const result = reverseGeocodeQueue.then(task, task);
+    reverseGeocodeQueue = result.catch(() => '');
+    return result;
+  }
+
+  async function chooseDestinationOnRealMap(latlng) {
+    if (!latlng || !Number.isFinite(latlng.lat) || !Number.isFinite(latlng.lng)) return;
+    const lat = latlng.lat, lng = latlng.lng;
+    state.mapPickMode = false;
+    $('#map-pick-banner').style.display = 'none';
+    const pickup = currentPickupLatLng();
+    const km = Math.max(1.2, haversineKm(pickup[0], pickup[1], lat, lng));
+    showToast(state.lang === 'ar' ? 'جارٍ تحديد المكان…' : 'Localisation du point…');
+    let label = '';
+    try { label = await reverseGeocodeOneTap(lat, lng); } catch (_) { /* Coordinates remain usable without geocoding. */ }
+    const pointLabel = label || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    const custom = {
+      id: 'map-' + Date.now(), city: state.user.city,
+      fr: label || `Point choisi · ${pointLabel}`,
+      ar: label || `موقع محدد · ${pointLabel}`,
+      x: 195, y: 310, lat, lng, kmBase: km
+    };
+    selectDestination(custom);
+  }
+
+  function locateUserOnMap() {
+    if (!navigator.geolocation) { showToast('La géolocalisation n’est pas disponible sur cet appareil.'); return; }
+    showToast(state.lang === 'ar' ? 'جارٍ تحديد موقعك…' : 'Recherche de votre position…');
+    navigator.geolocation.getCurrentPosition(position => {
+      const { latitude, longitude, accuracy } = position.coords;
+      state.pickup.lat = latitude;
+      state.pickup.lng = longitude;
+      state.pickup.fr = 'Ma position actuelle';
+      state.pickup.ar = 'موقعي الحالي';
+      state.pickup.x = 195; state.pickup.y = 310;
+      if (realMap) realMap.setView([latitude, longitude], 16, { animate: true });
+      renderMap();
+      showToast(`Position actualisée · précision ±${Math.round(accuracy)} m`);
+    }, error => {
+      const messages = {
+        1: 'Autorisez la localisation dans Réglages > Confidentialité > Service de localisation.',
+        2: 'Position indisponible. Vérifiez le GPS et réessayez.',
+        3: 'La localisation a expiré. Réessayez.'
+      };
+      showToast(messages[error.code] || 'Impossible de récupérer votre position.');
+    }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 15000 });
+  }
+
+  window.addEventListener('resize', () => setTimeout(() => realMap && realMap.invalidateSize(), 120));
+
+  // Click on the fallback SVG map only when Leaflet is unavailable.
   $('#city-svg').addEventListener('click', e => {
     if (!state.mapPickMode) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -2142,8 +2441,13 @@ html[dir="rtl"] .chat-msg.them { border-bottom-left-radius: 18px; border-bottom-
   }
 
   function selectDestination(place) {
-    state.dest = place;
-    const [lo, hi, mid] = computeFairRange(place, state.tierIdx);
+    const destination = { ...place };
+    if (!Number.isFinite(Number(destination.lat)) || !Number.isFinite(Number(destination.lng))) {
+      const coords = MAP_PLACE_COORDS[destination.id] || MAP_PLACE_COORDS[({home:'c4',fac:'c1',gare:'c2'})[destination.id]] || MAP_CITY_COORDS[destination.city] || MAP_CITY_COORDS[state.user.city] || MAP_CITY_COORDS.Casablanca;
+      destination.lat = coords[0]; destination.lng = coords[1];
+    }
+    state.dest = destination;
+    const [lo, hi, mid] = computeFairRange(destination, state.tierIdx);
     state.fairRange = [lo, hi];
     state.proposedPrice = mid;
     navigate('route');
@@ -2205,8 +2509,12 @@ html[dir="rtl"] .chat-msg.them { border-bottom-left-radius: 18px; border-bottom-
     };
     $('#hud-locate').onclick = () => {
       buzz(8);
-      renderMap();
-      showToast(`${locName(CITIES[state.user.city])} · Position actualisée`);
+      locateUserOnMap();
+    };
+    $('#hud-map-style').onclick = () => {
+      buzz(8);
+      setMapStyle(state.mapStyle === 'satellite' ? 'street' : 'satellite');
+      showToast(state.mapStyle === 'satellite' ? 'Vue satellite Esri' : 'Plan routier OpenStreetMap');
     };
     const sosFab = $('#hud-sos');
     sosFab.style.display = state.route === 'live' ? 'grid' : 'none';
@@ -2435,7 +2743,7 @@ html[dir="rtl"] .chat-msg.them { border-bottom-left-radius: 18px; border-bottom-
   function renderHomeSheet() {
     const sheet = $('#bottom-sheet');
     const sc = $('#sheet-content');
-    sheet.className = 'sheet-wrap';
+    sheet.className = 'sheet-wrap sheet-collapsed';
     $('#page-layer').classList.add('hidden');
 
     const recent = state.history.slice(0, 2);
@@ -3757,6 +4065,58 @@ html[dir="rtl"] .chat-msg.them { border-bottom-left-radius: 18px; border-bottom-
     $('#edg-act1').onclick = cfg.act1;
     $('#edg-home').onclick = () => { closeModal(); state.tripStage = 'idle'; navigate('home'); };
   }
+
+
+  /* ========================================================================
+     9B. DRAGGABLE BOTTOM SHEET — collapsed / medium / expanded
+     ======================================================================== */
+  (function bindBottomSheetGestures() {
+    const sheet = $('#bottom-sheet');
+    const zone = $('#sheet-drag-zone');
+    if (!sheet || !zone) return;
+    let startY = 0;
+    let pointerActive = false;
+    let ignoreClickUntil = 0;
+    const snapOrder = ['collapsed', 'medium', 'expanded'];
+    function setSnap(snap) {
+      sheet.classList.remove('sheet-collapsed', 'sheet-medium', 'sheet-expanded');
+      sheet.classList.add('sheet-' + snap);
+      sheet.dataset.snap = snap;
+      if (snap !== 'collapsed') requestAnimationFrame(() => {
+        const scroll = $('#sheet-content');
+        if (scroll) scroll.scrollTop = 0;
+      });
+    }
+    function cycleSnap() {
+      const current = sheet.dataset.snap || 'collapsed';
+      setSnap(current === 'collapsed' ? 'medium' : current === 'medium' ? 'expanded' : 'collapsed');
+    }
+    zone.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      pointerActive = true; startY = event.clientY;
+      try { zone.setPointerCapture(event.pointerId); } catch (_) {}
+    });
+    zone.addEventListener('pointerup', event => {
+      if (!pointerActive) return;
+      pointerActive = false;
+      const delta = event.clientY - startY;
+      if (Math.abs(delta) > 28) {
+        const current = sheet.dataset.snap || 'collapsed';
+        const index = snapOrder.indexOf(current);
+        const next = delta < 0
+          ? Math.min(2, index + (Math.abs(delta) > 120 ? 2 : 1))
+          : Math.max(0, index - (Math.abs(delta) > 120 ? 2 : 1));
+        setSnap(snapOrder[next]);
+        ignoreClickUntil = Date.now() + 250;
+      }
+    });
+    zone.addEventListener('pointercancel', () => { pointerActive = false; });
+    zone.addEventListener('click', () => { if (Date.now() > ignoreClickUntil) cycleSnap(); });
+    zone.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); cycleSnap(); }
+    });
+    window.setSheetSnap = setSnap;
+  })();
 
   /* ========================================================================
      10. MAIN RENDER ORCHESTRATOR
