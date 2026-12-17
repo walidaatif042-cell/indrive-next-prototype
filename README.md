@@ -67,3 +67,14 @@ You can open `index.html` directly in a desktop browser to inspect the UI. For s
 - The PWA caches only same-origin app-shell files. Map tiles and geocoding need an internet connection.
 
 Policies: [Esri terms](https://www.esri.com/en-us/legal/terms/web-site-service) · [OSM tile policy](https://operations.osmfoundation.org/policies/tiles/) · [Nominatim policy](https://openstreetmap.github.io/owg-website/policies/nominatim/)
+
+
+## Road routing and pickup selection
+
+- The app requests the iPhone/browser's current location (with permission) when the home screen opens. The user can also refresh GPS, or set a different pickup point by searching for a place or tapping the map.
+- Road geometry, distance and estimated duration are fetched from the OSRM public demo server using the driving profile. The fastest returned option is selected by estimated duration; available alternatives can be tapped on the map or in the route sheet.
+- This is a non-commercial prototype integration only. The OSRM public demo server is limited to reasonable non-commercial use, no more than one request per second, and has no uptime guarantee. Do not use this shared demo server for a production ride-hailing service. Run your own OSRM server or use a contracted routing provider before any real-world launch.
+- The route estimate is based on mapped road data, not live traffic. A route is not drawn when routing fails; the prototype shows an error instead of a straight-line substitute.
+- Address search/reverse geocoding uses explicit user actions and is throttled to at most one request per second. The public Nominatim service does not permit client-side autocomplete; do not turn the search button into an autocomplete API.
+
+Routing: [OSRM HTTP API](https://project-osrm.org/docs/v26.5.0/http) · [OSRM demo-server policy discussion](https://github.com/Project-OSRM/osrm-backend/issues/7172) · [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) · [OpenStreetMap attribution](https://www.openstreetmap.org/copyright)
