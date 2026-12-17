@@ -2552,7 +2552,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     // The demo driver starts near the pickup. This is generated sample data,
     // not the real GPS location of a connected driver.
     const pickup = currentPickupLatLng();
-    const driverIndex = Math.max(0, Number(String(state.activeDriver.id || 'd1').replace(/\\D/g, '')) - 1) % 4;
+    const driverIndex = Math.max(0, Number(String(state.activeDriver.id || 'd1').replace(/\D/g, '')) - 1) % 4;
     const offsets = [
       [0.0085, -0.0080],
       [-0.0075, -0.0090],
