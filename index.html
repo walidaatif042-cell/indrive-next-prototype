@@ -1171,6 +1171,9 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
 .map-pin { width:34px; height:34px; border-radius:50% 50% 50% 8px; transform:rotate(-45deg); display:grid; place-items:center; border:3px solid #fff; box-shadow:0 4px 14px rgba(0,0,0,.35); }
 .map-pin span { transform:rotate(45deg); font-size:14px; font-weight:900; color:#10130b; }
 .map-pin.destination { background:#c1f11d; }
+.driver-live-marker-wrap { background:transparent; border:0; }
+.driver-live-marker { width:46px; height:46px; display:grid; place-items:center; border-radius:50%; background:#0E171B; border:3px solid #28D6D0; box-shadow:0 4px 18px rgba(0,0,0,.48),0 0 0 5px rgba(40,214,208,.18); transform:rotate(var(--car-heading, 0deg)); transition:transform .16s linear; }
+.driver-live-marker span { font-size:25px; line-height:1; filter:drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
 .map-pin.pickup { background:#23d5a0; }
 .map-style-btn { width:50px; border-radius:16px; font-size:.67rem; font-weight:900; letter-spacing:.04em; color:var(--lime); }
 
@@ -1926,6 +1929,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     agreedPrice: 26,
     tripStage: 'idle', // idle | approaching | arrived_pickup | en_route | completed
     tripProgress: 0,
+    driverMotionStatus: 'idle',
     tripShared: false,
     pickupChecks: { plate: false, car: false, pin: false },
     chatMsgs: [],
@@ -2192,6 +2196,15 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
   let destinationLeafletMarker = null;
   let previewRouteLine = null;
   let routeLineLayers = [];
+  let driverMarker = null;
+  let driverApproachCasing = null;
+  let driverApproachLine = null;
+  let driverApproachPath = [];
+  let activeDriverRouteController = null;
+  let driverMotionMetrics = null;
+  let driverMotionStartedAt = 0;
+  let driverMotionDurationMs = 0;
+  let driverMotionPhase = 'idle';
   let lastReverseGeocodeAt = 0;
   let lastRoutingRequestAt = 0;
   let activeRoutingController = null;
@@ -2375,6 +2388,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
   function renderDrivingRouteLayers() {
     if (!realMap) return;
     clearDrivingRouteLayers();
+    if (state.tripStage === 'approaching') return;
     if (!hasKnownPickup() || !state.driveRoutes.length) return;
     state.driveRoutes.forEach((route, index) => {
       const latlngs = routeLatLngs(route);
@@ -2397,6 +2411,222 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
         routeLineLayers.push(alternate);
       }
     });
+  }
+
+  function clearDriverApproachLayers() {
+    if (!realMap) return;
+    if (driverApproachCasing) { try { realMap.removeLayer(driverApproachCasing); } catch (_) {} }
+    if (driverApproachLine) { try { realMap.removeLayer(driverApproachLine); } catch (_) {} }
+    driverApproachCasing = null;
+    driverApproachLine = null;
+  }
+
+  function clearDriverMovement(removeMarker = true) {
+    if (activeDriverRouteController) {
+      try { activeDriverRouteController.abort(); } catch (_) {}
+    }
+    activeDriverRouteController = null;
+    clearDriverApproachLayers();
+    driverMotionMetrics = null;
+    driverMotionStartedAt = 0;
+    driverMotionDurationMs = 0;
+    driverMotionPhase = 'idle';
+    if (removeMarker && driverMarker && realMap) {
+      try { realMap.removeLayer(driverMarker); } catch (_) {}
+      driverMarker = null;
+    }
+    state.driverMotionStatus = 'idle';
+  }
+
+  function driverCarIcon(heading = 0) {
+    return L.divIcon({
+      className: 'driver-live-marker-wrap',
+      html: '<div class="driver-live-marker" style="--car-heading:' + heading + 'deg"><span>🚗</span></div>',
+      iconSize: [46, 46],
+      iconAnchor: [23, 23]
+    });
+  }
+
+  function ensureDriverMarker(latlng) {
+    if (!realMap || !window.L) return;
+    if (!driverMarker) {
+      driverMarker = L.marker(latlng, {
+        icon: driverCarIcon(0),
+        zIndexOffset: 1800,
+        keyboard: false,
+        title: 'Conducteur · position simulée'
+      }).addTo(realMap);
+    } else {
+      driverMarker.setLatLng(latlng);
+    }
+  }
+
+  function bearingBetween(a, b) {
+    const rad = value => value * Math.PI / 180;
+    const deg = value => (value * 180 / Math.PI + 360) % 360;
+    const lat1 = rad(a[0]), lat2 = rad(b[0]), dLng = rad(b[1] - a[1]);
+    const y = Math.sin(dLng) * Math.cos(lat2);
+    const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+    return deg(Math.atan2(y, x));
+  }
+
+  function measuredRoadPath(path) {
+    if (!Array.isArray(path) || path.length < 2) return null;
+    const cumulative = [0];
+    for (let i = 1; i < path.length; i++) {
+      cumulative.push(cumulative[i - 1] + haversineKm(path[i - 1][0], path[i - 1][1], path[i][0], path[i][1]) * 1000);
+    }
+    const total = cumulative[cumulative.length - 1];
+    return total > 1 ? { path, cumulative, total } : null;
+  }
+
+  function pointAlongMeasuredRoad(metrics, progress) {
+    if (!metrics) return null;
+    const target = metrics.total * Math.max(0, Math.min(1, progress));
+    let i = 1;
+    while (i < metrics.cumulative.length - 1 && metrics.cumulative[i] < target) i++;
+    const before = metrics.cumulative[i - 1];
+    const segment = Math.max(0.001, metrics.cumulative[i] - before);
+    const ratio = Math.max(0, Math.min(1, (target - before) / segment));
+    const a = metrics.path[i - 1], b = metrics.path[i];
+    return {
+      latlng: [a[0] + (b[0] - a[0]) * ratio, a[1] + (b[1] - a[1]) * ratio],
+      heading: bearingBetween(a, b)
+    };
+  }
+
+  function moveDriverMarker(progress) {
+    if (!driverMotionMetrics || !realMap) return;
+    const pos = pointAlongMeasuredRoad(driverMotionMetrics, progress);
+    if (!pos) return;
+    ensureDriverMarker(pos.latlng);
+    const element = driverMarker && driverMarker.getElement();
+    const car = element && element.querySelector('.driver-live-marker');
+    if (car) car.style.setProperty('--car-heading', pos.heading + 'deg');
+  }
+
+  function startDriverMotionOnRoute(route, phase) {
+    const path = routeLatLngs(route);
+    const metrics = measuredRoadPath(path);
+    if (!metrics || !realMap) {
+      state.driverMotionStatus = 'unavailable';
+      updateLiveStatusUI();
+      return false;
+    }
+    clearDriverApproachLayers();
+    driverMotionMetrics = metrics;
+    driverMotionPhase = phase;
+    driverMotionStartedAt = Date.now();
+    driverMotionDurationMs = phase === 'approaching'
+      ? Math.max(18000, Math.min(38000, Number(route.duration || 120) * 160))
+      : Math.max(24000, Math.min(65000, (Number(route.distance || 0) / 1000) * 8500));
+    state.tripProgress = 0;
+    state.driverMotionStatus = 'moving';
+    moveDriverMarker(0);
+    if (phase === 'en_route') {
+      renderDrivingRouteLayers();
+      fitMapToDrivingRoute();
+    } else {
+      const bounds = L.latLngBounds(path);
+      realMap.fitBounds(bounds, {
+        paddingTopLeft: [26, 84],
+        paddingBottomRight: [26, 190],
+        maxZoom: 16,
+        animate: true
+      });
+    }
+    updateLiveStatusUI();
+    return true;
+  }
+
+  async function startDriverApproachSimulation() {
+    clearDriverMovement(true);
+    if (!hasKnownPickup() || !realMap || !state.activeDriver) {
+      state.driverMotionStatus = 'unavailable';
+      updateLiveStatusUI();
+      showToast('Position GPS requise pour afficher le trajet du conducteur.');
+      return;
+    }
+
+    // The demo driver starts near the pickup. This is generated sample data,
+    // not the real GPS location of a connected driver.
+    const pickup = currentPickupLatLng();
+    const driverIndex = Math.max(0, Number(String(state.activeDriver.id || 'd1').replace(/\\D/g, '')) - 1) % 4;
+    const offsets = [
+      [0.0085, -0.0080],
+      [-0.0075, -0.0090],
+      [0.0045, 0.0110],
+      [-0.0100, 0.0045]
+    ];
+    const origin = [pickup[0] + offsets[driverIndex][0], pickup[1] + offsets[driverIndex][1]];
+    const controller = new AbortController();
+    activeDriverRouteController = controller;
+    state.driverMotionStatus = 'loading';
+    updateLiveStatusUI();
+
+    try {
+      const wait = Math.max(0, 1100 - (Date.now() - lastRoutingRequestAt));
+      if (wait) await new Promise(resolve => setTimeout(resolve, wait));
+      if (controller.signal.aborted || state.tripStage !== 'approaching') return;
+      lastRoutingRequestAt = Date.now();
+
+      const coordinates = origin[1] + ',' + origin[0] + ';' + pickup[1] + ',' + pickup[0];
+      const url = 'https://router.project-osrm.org/route/v1/driving/' + coordinates +
+        '?alternatives=false&steps=false&overview=full&geometries=geojson';
+      const response = await fetch(url, {
+        signal: controller.signal,
+        headers: { 'Accept': 'application/json' }
+      });
+      if (!response.ok) throw new Error('Routing service HTTP ' + response.status);
+      const data = await response.json();
+      if (data.code !== 'Ok' || !Array.isArray(data.routes) || !data.routes.length) {
+        throw new Error('Aucun trajet routier disponible pour le conducteur.');
+      }
+      if (controller.signal.aborted || state.tripStage !== 'approaching') return;
+
+      const route = data.routes[0];
+      const path = routeLatLngs(route);
+      if (path.length < 2) throw new Error('Géométrie du trajet conducteur indisponible.');
+
+      driverApproachPath = path;
+      clearDriverApproachLayers();
+      driverApproachCasing = L.polyline(path, {
+        color: '#07151B', weight: 10, opacity: .9, lineCap: 'round', lineJoin: 'round'
+      }).addTo(realMap);
+      driverApproachLine = L.polyline(path, {
+        color: '#28D6D0', weight: 5, opacity: .98, lineCap: 'round', lineJoin: 'round'
+      }).addTo(realMap);
+      startDriverMotionOnRoute(route, 'approaching');
+      showToast('🚗 ' + state.activeDriver.name + ' · trajet vers vous');
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+      if (state.tripStage !== 'approaching') return;
+      state.driverMotionStatus = 'unavailable';
+      updateLiveStatusUI();
+      showToast(error && error.message ? error.message : 'Impossible de charger le trajet du conducteur.');
+    }
+  }
+
+  function startDriverMovementToDestination() {
+    clearDriverApproachLayers();
+    const route = selectedDrivingRoute();
+    if (!route) {
+      state.driverMotionStatus = 'loading';
+      updateLiveStatusUI();
+      calculateDrivingRoutes(true);
+      return false;
+    }
+    const started = startDriverMotionOnRoute(route, 'en_route');
+    if (started) showToast('🚗 Le trajet vers votre destination a commencé.');
+    return started;
+  }
+
+  function tickDriverMovement() {
+    if (!driverMotionMetrics || !driverMotionStartedAt || driverMotionPhase === 'idle') return false;
+    const progress = Math.min(1, (Date.now() - driverMotionStartedAt) / Math.max(1, driverMotionDurationMs));
+    state.tripProgress = progress;
+    moveDriverMarker(progress);
+    return progress >= 1;
   }
 
   function fitMapToDrivingRoute() {
@@ -2485,6 +2715,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       state.routeError = '';
       renderDrivingRouteLayers();
       fitMapToDrivingRoute();
+      if (state.tripStage === 'en_route' && driverMotionPhase !== 'en_route') startDriverMovementToDestination();
       if (state.route === 'route') renderRoutePreview(false);
     } catch (error) {
       if (error && error.name === 'AbortError') return;
@@ -3766,49 +3997,72 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     buzz([20, 40, 20]);
     navigate('live');
     runLiveTripSimulation();
+    startDriverApproachSimulation();
   }
 
   function runLiveTripSimulation() {
     clearAllTimers();
     addInterval(() => {
       if (state.route !== 'live') return;
+
       if (state.tripStage === 'approaching') {
-        state.tripProgress = Math.min(1, state.tripProgress + 0.08);
+        if (driverMotionPhase !== 'approaching' || !driverMotionMetrics) return;
+        const arrived = tickDriverMovement();
         renderMap();
         updateLiveStatusUI();
-        if (state.tripProgress >= 1) {
+        if (arrived) {
+          state.tripProgress = 1;
           state.tripStage = 'arrived_pickup';
+          state.driverMotionPhase = 'arrived';
+          driverMotionPhase = 'idle';
+          driverMotionMetrics = null;
+          clearDriverApproachLayers();
+          const pickup = currentPickupLatLng();
+          ensureDriverMarker(pickup);
+          renderDrivingRouteLayers();
+          fitMapToDrivingRoute();
           buzz([40, 40, 40]);
-          showToast(`🚗 ${state.activeDriver.name} ${t('live_arrived_pickup')}`);
+          showToast('🚗 ' + state.activeDriver.name + ' ' + t('live_arrived_pickup'));
           renderLiveSheet();
         }
       } else if (state.tripStage === 'en_route') {
-        state.tripProgress = Math.min(1, state.tripProgress + 0.045);
+        if (driverMotionPhase !== 'en_route' || !driverMotionMetrics) return;
+        const arrived = tickDriverMovement();
         renderMap();
         updateLiveStatusUI();
-        if (state.tripProgress >= 0.45 && state.tripProgress < 0.5 && state.nightAtmosphere && state.safetyPrefs.nightCheckin && !state._checkinShown) {
+        if (state.tripProgress >= 0.45 && state.tripProgress < 0.5 &&
+            state.nightAtmosphere && state.safetyPrefs.nightCheckin && !state._checkinShown) {
           state._checkinShown = true;
           openNightCheckin();
         }
-        if (state.tripProgress >= 1) {
-          completeTrip();
-        }
+        if (arrived) completeTrip();
       }
-    }, 350);
+    }, 200);
   }
 
   function updateLiveStatusUI() {
     const pg = $('#live-progress-bar');
     const st = $('#live-status-text');
+    const driverNote = $('#driver-motion-note');
     if (!pg || !st) return;
     if (state.tripStage === 'approaching') {
       pg.style.width = Math.round(state.tripProgress * 30) + '%';
       const rem = Math.max(1, Math.ceil((1 - state.tripProgress) * (state.activeDriver?.eta || 3)));
-      st.textContent = `${t('live_approaching')} · ${rem} ${t('min')}`;
+      st.textContent = state.driverMotionStatus === 'loading'
+        ? 'Calcul du trajet du conducteur…'
+        : state.driverMotionStatus === 'unavailable'
+          ? 'Position du conducteur indisponible dans cette démo'
+          : `${t('live_approaching')} · ${rem} ${t('min')}`;
+      if (driverNote) driverNote.textContent = '🚗 Position et déplacement simulés sur les routes.';
+    } else if (state.tripStage === 'arrived_pickup') {
+      pg.style.width = '30%';
+      st.textContent = t('live_arrived_pickup');
+      if (driverNote) driverNote.textContent = '📍 Le conducteur est arrivé à votre point de départ.';
     } else if (state.tripStage === 'en_route') {
       pg.style.width = Math.round(30 + state.tripProgress * 70) + '%';
       const rem = Math.max(1, Math.ceil((1 - state.tripProgress) * 11));
       st.textContent = `${t('live_en_route')} · ${rem} ${t('min')}`;
+      if (driverNote) driverNote.textContent = '🚗 Le véhicule avance vers votre destination · simulation.';
     }
   }
 
@@ -3836,6 +4090,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
           ${state.safetyPrefs.ridePin ? `<span class="badge badge-lime t-num">PIN ${state.user.pinCode}</span>` : ''}
         </div>
 
+        <div id="driver-motion-note" class="caption" style="color:var(--text-secondary)">🚗 Position et déplacement simulés sur les routes.</div>
         <div style="height:6px;background:var(--bg-elevated);border-radius:6px;overflow:hidden">
           <div id="live-progress-bar" style="height:100%;width:${state.tripStage === 'en_route' ? '35%' : '15%'};background:var(--lime);transition:width .3s"></div>
         </div>
@@ -3887,10 +4142,12 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     const startBtn = $('#start-enroute');
     if (startBtn) startBtn.onclick = () => {
       state.tripStage = 'en_route';
-      state.tripProgress = 0.05;
+      state.tripProgress = 0;
       state._checkinShown = false;
       buzz(15);
+      renderDrivingRouteLayers();
       renderLiveSheet();
+      startDriverMovementToDestination();
     };
   }
 
@@ -4140,6 +4397,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     // Remove the completed journey from the map immediately, while keeping
     // state.dest available for the arrival receipt and rating screen.
     clearDrivingRoute();
+    clearDriverMovement(true);
     state._arrRating = 5;
     state._arrTip = 0;
     state._arrTags = new Set(['Ponctuel', 'Conduite sûre']);
