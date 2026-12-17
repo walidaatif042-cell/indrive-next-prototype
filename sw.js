@@ -1,13 +1,13 @@
 /* inDrive Next prototype service worker.
-   Static prototype only: this cache does not make simulated ride services real. */
-const CACHE_NAME = 'indrive-next-shell-v2';
+   Cache only the same-origin app shell. Third-party map tiles are never prefetched or cached. */
+const CACHE_NAME = 'indrive-next-shell-v3';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
