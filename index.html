@@ -2306,6 +2306,12 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     }
     state.mapStyle = style === 'street' ? 'street' : 'satellite';
     lsSet('mapStyle', state.mapStyle);
+    if (state.mapStyle === 'satellite') {
+      const tokenQuery = '?token=' + encodeURIComponent(getArcgisApiKey());
+      satelliteTiles.setUrl('https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' + tokenQuery);
+      satelliteLabels.setUrl('https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}' + tokenQuery);
+      satelliteRoads.setUrl('https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Transportation/MapServer/tile/{z}/{y}/{x}' + tokenQuery);
+    }
     if (state.mapStyle === 'street') {
       if (realMap.hasLayer(satelliteTiles)) realMap.removeLayer(satelliteTiles);
       if (realMap.hasLayer(satelliteLabels)) realMap.removeLayer(satelliteLabels);
