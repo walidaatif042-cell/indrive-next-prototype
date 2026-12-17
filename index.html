@@ -2044,7 +2044,8 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
 
     // Curve control point for organic city route
     let routePath = '';
-    if (d) {
+    const showActiveRoute = !!d && state.tripStage !== 'completed' && state.route !== 'arrival';
+    if (showActiveRoute) {
       const mx = (p.x + d.x) / 2 + (d.y - p.y) * 0.14;
       const my = (p.y + d.y) / 2 - (d.x - p.x) * 0.14;
       routePath = `M${p.x},${p.y} Q${mx.toFixed(1)},${my.toFixed(1)} ${d.x},${d.y}`;
@@ -2131,7 +2132,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       `).join('') : ''}
 
       <!-- Destination Pin -->
-      ${d ? `
+      ${showActiveRoute ? `
         <g transform="translate(${d.x}, ${d.y})">
           <circle cx="0" cy="0" r="14" fill="var(--lime-soft)"/>
           <path d="M0,-20 C8,-20 13,-14 13,-7 C13,2 0,14 0,14 C0,14 -13,2 -13,-7 C-13,-14 -8,-20 0,-20 Z" fill="#FFFFFF" stroke="#0E0E0E" stroke-width="2.5"/>
@@ -2510,7 +2511,8 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       pickupLeafletMarker = null;
     }
 
-    if (state.dest && Number.isFinite(Number(state.dest.lat)) && Number.isFinite(Number(state.dest.lng))) {
+    if (state.dest && state.tripStage !== 'completed' && state.route !== 'arrival' &&
+        Number.isFinite(Number(state.dest.lat)) && Number.isFinite(Number(state.dest.lng))) {
       const dest = [Number(state.dest.lat), Number(state.dest.lng)];
       if (!destinationLeafletMarker) {
         destinationLeafletMarker = L.marker(dest, { icon: mapPinIcon('destination'), keyboard: false }).addTo(realMap);
@@ -4135,6 +4137,9 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
   function completeTrip() {
     clearAllTimers();
     state.tripStage = 'completed';
+    // Remove the completed journey from the map immediately, while keeping
+    // state.dest available for the arrival receipt and rating screen.
+    clearDrivingRoute();
     state._arrRating = 5;
     state._arrTip = 0;
     state._arrTags = new Set(['Ponctuel', 'Conduite sûre']);
