@@ -2437,7 +2437,6 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       state.routeLoading = false;
       state.routeError = 'Choisissez votre point de départ ou autorisez la localisation.';
       renderDrivingRouteLayers();
-      if (state.route === 'route') renderRoutePreview(false);
       return;
     }
     const pickup = currentPickupLatLng();
@@ -2525,7 +2524,6 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       destinationLeafletMarker = null;
     }
 
-    renderDrivingRouteLayers();
     syncMapStyleButton();
   }
 
@@ -2662,6 +2660,9 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       if (state.dest) {
         if (state.route !== 'route') navigate('route');
         calculateDrivingRoutes(true);
+      } else if (state.route === 'search') {
+        state.searchTarget = 'dest';
+        renderSearch();
       } else {
         renderHomeSheet();
       }
@@ -2752,7 +2753,8 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
 
   function selectDestination(place) {
     const destination = { ...place };
-    if (!Number.isFinite(Number(destination.lat)) || !Number.isFinite(Number(destination.lng))) {
+    if (destination.lat === null || destination.lat === undefined || destination.lng === null || destination.lng === undefined ||
+        !Number.isFinite(Number(destination.lat)) || !Number.isFinite(Number(destination.lng))) {
       const coords = MAP_PLACE_COORDS[destination.id] || MAP_PLACE_COORDS[({home:'c4',fac:'c1',gare:'c2'})[destination.id]] || MAP_CITY_COORDS[destination.city] || MAP_CITY_COORDS[state.user.city] || MAP_CITY_COORDS.Casablanca;
       destination.lat = coords[0]; destination.lng = coords[1];
     }
@@ -3167,7 +3169,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
           <input class="input-box flex-1" id="srch-q" placeholder="${label('Adresse, quartier ou lieu au Maroc', 'العنوان أو الحي أو المكان في المغرب')}" value="${esc(state.searchQuery)}" autocomplete="off">
           <button class="btn btn-primary" id="srch-search-btn" style="width:auto;padding:0 15px;min-width:92px">${label('Rechercher', 'بحث')}</button>
         </div>
-        <p class="caption">${label('La recherche se lance uniquement lorsque vous appuyez sur Rechercher.', 'يبدأ البحث فقط عند الضغط على زر البحث.')}</p>
+        <p class="caption">${label('La recherche se lance uniquement lorsque vous appuyez sur Rechercher. Résultats via OpenStreetMap.', 'يبدأ البحث فقط عند الضغط على زر البحث. النتائج عبر OpenStreetMap.')}</p>
 
         ${state.searchTarget === 'pickup' ? `
           <button class="card-elevated row" id="srch-gps" style="width:100%;text-align:start;min-height:54px">
@@ -3311,6 +3313,7 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       return;
     }
 
+    if (!hasKnownPickup()) state.routeError = 'Choisissez votre point de départ ou autorisez la localisation.';
     const route = selectedDrivingRoute();
     const [lo, hi, mid] = computeFairRange(state.dest, state.tierIdx);
     state.fairRange = [lo, hi];
