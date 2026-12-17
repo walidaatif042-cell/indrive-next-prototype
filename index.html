@@ -2255,21 +2255,16 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
       'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' + tokenQuery,
       { maxZoom: 19, attribution: 'Powered by Esri | Sources: Esri, Maxar, Earthstar Geographics, and the GIS User Community' }
     );
-    satelliteLabels = L.tileLayer(
-      'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}' + tokenQuery,
-      { maxZoom: 19, opacity: 0.95, attribution: 'Labels & boundaries © Esri' }
-    );
-    satelliteRoads = L.tileLayer(
-      'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Transportation/MapServer/tile/{z}/{y}/{x}' + tokenQuery,
-      { maxZoom: 19, opacity: 0.9, attribution: 'Transportation reference © Esri' }
-    );
+    // World Imagery is the documented image tile service; keep the imagery layer self-contained.
+    satelliteLabels = null;
+    satelliteRoads = null;
     streetTiles = L.tileLayer(
       'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
       { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>' }
     );
 
     if (state.mapStyle === 'satellite' && apiKey) {
-      satelliteTiles.addTo(realMap); satelliteLabels.addTo(realMap); satelliteRoads.addTo(realMap);
+      satelliteTiles.addTo(realMap);
     } else {
       state.mapStyle = 'street';
       streetTiles.addTo(realMap);
@@ -2309,19 +2304,14 @@ html, body { width:100%; min-width:320px; height:100%; min-height:100%; overscro
     if (state.mapStyle === 'satellite') {
       const tokenQuery = '?token=' + encodeURIComponent(getArcgisApiKey());
       satelliteTiles.setUrl('https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' + tokenQuery);
-      satelliteLabels.setUrl('https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}' + tokenQuery);
-      satelliteRoads.setUrl('https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Transportation/MapServer/tile/{z}/{y}/{x}' + tokenQuery);
+
     }
     if (state.mapStyle === 'street') {
       if (realMap.hasLayer(satelliteTiles)) realMap.removeLayer(satelliteTiles);
-      if (realMap.hasLayer(satelliteLabels)) realMap.removeLayer(satelliteLabels);
-      if (realMap.hasLayer(satelliteRoads)) realMap.removeLayer(satelliteRoads);
       streetTiles.addTo(realMap);
     } else {
       if (realMap.hasLayer(streetTiles)) realMap.removeLayer(streetTiles);
       satelliteTiles.addTo(realMap);
-      satelliteLabels.addTo(realMap);
-      satelliteRoads.addTo(realMap);
     }
     syncMapStyleButton();
     setTimeout(() => realMap && realMap.invalidateSize(), 100);
